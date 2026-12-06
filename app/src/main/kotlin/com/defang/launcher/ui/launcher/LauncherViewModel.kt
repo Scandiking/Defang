@@ -126,6 +126,12 @@ class LauncherViewModel @Inject constructor(
      * snapshot taken on first launch. Called when the drawer opens and whenever a
      * package add/remove broadcast fires — cheap enough for both.
      */
+    /** Onboarding was launched for this process; don't re-launch it when the
+     *  activity is recreated (rotation etc.) and the ViewModel survives. */
+    fun onOnboardingLaunched() {
+        _uiState.value = _uiState.value.copy(needsOnboarding = false)
+    }
+
     fun refresh() {
         viewModelScope.launch {
             val (apps, renamePrompt) = reloadApps()
