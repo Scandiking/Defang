@@ -79,6 +79,7 @@ class LauncherActivity : ComponentActivity() {
                 androidx.compose.runtime.LaunchedEffect(state.needsOnboarding) {
                     if (state.needsOnboarding) {
                         startActivity(Intent(this@LauncherActivity, OnboardingActivity::class.java))
+                        viewModel.onOnboardingLaunched()
                     }
                 }
 
