@@ -1,0 +1,1 @@
+"Go back" on a blocked website now leaves the page instead of keeping it in the tab, unblocked. A visit no longer stacks several gates on top of each other. Watched websites are now blocked in Samsung Internet.
