@@ -253,7 +253,9 @@ class BrowserUrlExtractor @Inject constructor() {
          * is not a URL.
          */
         fun urlFromBarText(raw: String?): String? {
-            val text = raw?.trim().orEmpty()
+            // Samsung Internet prefixes the URL with an invisible U+200E mark,
+            // which leaves the parsed URL without a host
+            val text = raw?.filterNot { it.category == CharCategory.FORMAT }?.trim().orEmpty()
             if (text.isEmpty() || text.length >= 300) return null
             if (!text.contains(' ')) return text.takeIf { it.contains('.') }
             return URL_WITH_SUFFIX.matchEntire(text)?.groupValues?.get(1)

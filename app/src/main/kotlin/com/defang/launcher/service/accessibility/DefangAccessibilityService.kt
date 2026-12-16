@@ -131,11 +131,13 @@ class DefangAccessibilityService : AccessibilityService() {
     // e.g. the user backgrounded the NFC scan) and must not suppress a re-gate.
     private var activeGateKey: String? = null
 
-    // Package → suppress-gate deadline set when the user taps "Go back" on the gate.
-    // Needed for browsers: the adult URL is still sitting in the URL bar after
-    // dismissal, so without this the very next content-changed event would
-    // re-fire the gate before the user can even clear the address bar.
+    // Gate key → suppress-gate deadline set when the user taps "Go back" on the
+    // gate. Covers only the trailing events of the browser leaving for Home.
     private val gateSuppressedUntilMs = mutableMapOf<String, Long>()
+
+    // Browser currently being navigated off a blocked page by [leaveBlockedPage];
+    // its URLs must not raise gates while the Back presses are in flight.
+    private var leavingBrowserPkg: String? = null
 
     // Fallback for watched apps that never deliver a TYPE_WINDOW_STATE_CHANGED
     // event at all (observed with Snapchat — window is structurally normal,
@@ -565,24 +567,25 @@ class DefangAccessibilityService : AccessibilityService() {
             config.copy(sessionLimitMinutes = ADULT_SESSION_LIMIT_MINUTES)
         } else config
 
+        // A concurrent event may have claimed the gate while we were suspended
+        if (pkg in pendingGate) return
         Log.d(TAG, "showing intent gate for $pkg")
+        pendingGate.add(pkg)
+        activeGateKey = pkg // before the async build, or the next event re-gates
         // Gray before the gate is even visible — otherwise the app flashes
         // in full color for the moment between app start and unlock
         grayscale.enable()
-        pendingGate.add(pkg)
         showIntentGate(pkg, gateKey = pkg, pattern = null, contentTrack, effectiveConfig)
     }
 
     // ── Browser URL handling ──────────────────────────────────────────────────
 
     private suspend fun handleBrowserUrl(pkg: String, rawUrl: String) {
+        if (pkg == leavingBrowserPkg) return
         val (host, path) = browserUrlExtractor.extractHostAndPath(rawUrl) ?: return
 
-        // 1. User-configured watched sites (host-suffix + path-prefix). When more
-        //    than one matches, the most specific wins (longest path, then adult).
-        val match = watchedUrls
-            .filter { it.enabled && it.matches(host, path) }
-            .maxWithOrNull(compareBy({ it.pathPrefix.length }, { it.isAdult }))
+        // 1. User-configured watched sites.
+        val match = matchWatchedSite(host, path)
         // 2. Built-in hardcoded adult domains — fallback, unless switched off (#90).
         val adultBuiltin = match == null && builtinAdultListEnabled &&
             selectContentTrack.forDomain(host) == ContentTrack.ADULT
@@ -631,10 +634,26 @@ class DefangAccessibilityService : AccessibilityService() {
             sessionLimitMinutes = sessionLimit,
         )
 
+        // A concurrent event may have claimed the gate while we were suspended
+        if (watchKey in pendingGate) return
         Log.d(TAG, "showing intent gate for $watchKey (adult=$isAdult)")
-        grayscale.enable() // gray before the gate is visible, as in the app path
         pendingGate.add(watchKey)
+        activeGateKey = watchKey // before the async build, or the next event re-gates
+        grayscale.enable() // gray before the gate is visible, as in the app path
         showIntentGate(pkg, gateKey = watchKey, pattern = watchKey, track, config)
+    }
+
+    /** The user's watched site for this address. When more than one matches, the
+     *  most specific wins (longest path, then adult). */
+    private fun matchWatchedSite(host: String, path: String): WatchedUrl? =
+        watchedUrls
+            .filter { it.enabled && it.matches(host, path) }
+            .maxWithOrNull(compareBy({ it.pathPrefix.length }, { it.isAdult }))
+
+    private fun isBlockedUrl(rawUrl: String): Boolean {
+        val (host, path) = browserUrlExtractor.extractHostAndPath(rawUrl) ?: return false
+        return matchWatchedSite(host, path) != null ||
+            (builtinAdultListEnabled && selectContentTrack.forDomain(host) == ContentTrack.ADULT)
     }
 
     // ── Intent gate ───────────────────────────────────────────────────────────
@@ -747,7 +766,7 @@ class DefangAccessibilityService : AccessibilityService() {
                             completeGateUnlock(pkg, pattern, intent, config, contentTrack, gateKey)
                     }
                 },
-                onGoBack = { completeGateGoBack(gateKey, pkg) },
+                onGoBack = { completeGateGoBack(gateKey, pkg, pattern) },
             )
             overlayManager.showFullscreen(currentGateOverlay!!.view)
             activeGateKey = gateKey
@@ -774,7 +793,7 @@ class DefangAccessibilityService : AccessibilityService() {
             completeGateUnlock(pkg, pattern, "nfc", config, contentTrack, gateKey,
                 relaunchApp = true)
         }
-        pendingNfcGoBack = { completeGateGoBack(gateKey, pkg) }
+        pendingNfcGoBack = { completeGateGoBack(gateKey, pkg, pattern) }
         overlayManager.dismissFullscreen()
         // Send the watched app to the background first. Some apps (Snapchat)
         // otherwise keep "top resumed activity" status, and the platform then
@@ -809,7 +828,7 @@ class DefangAccessibilityService : AccessibilityService() {
             completeGateUnlock(pkg, pattern, "qr", config, contentTrack, gateKey,
                 relaunchApp = true)
         }
-        pendingQrGoBack = { completeGateGoBack(gateKey, pkg) }
+        pendingQrGoBack = { completeGateGoBack(gateKey, pkg, pattern) }
         overlayManager.dismissFullscreen()
         goHome()
         serviceScope.launch {
@@ -855,13 +874,41 @@ class DefangAccessibilityService : AccessibilityService() {
     }
 
     /** Shared "Go back" path for both the slide gate and the NFC tag scan. */
-    private fun completeGateGoBack(gateKey: String, pkg: String) {
+    private fun completeGateGoBack(gateKey: String, pkg: String, pattern: String?) {
         pendingGate.remove(gateKey)
         if (activeGateKey == gateKey) activeGateKey = null
-        gateSuppressedUntilMs[gateKey] = System.currentTimeMillis() + GO_BACK_SUPPRESS_MS
         currentGateOverlay?.cancel()
         overlayManager.dismissAll()
-        exitWatchedApp(pkg)
+        if (pattern == null) exitWatchedApp(pkg) else leaveBlockedPage(gateKey, pkg)
+    }
+
+    /**
+     * "Go back" from a site gate (issue #105): going Home alone leaves the page in
+     * the tab, one tap from the user. Press the system Back button until the
+     * address bar no longer shows a blocked page, then exit the browser. Works in
+     * any browser; the cap covers history that is blocked pages all the way down.
+     */
+    private fun leaveBlockedPage(gateKey: String, pkg: String) {
+        leavingBrowserPkg = pkg
+        serviceScope.launch {
+            try {
+                for (press in 1..MAX_BACK_PRESSES) {
+                    delay(BACK_SETTLE_MS) // overlay gone / previous page loaded
+                    // Back may have closed the tab and left the browser
+                    if (focusedAppPackage() != pkg) break
+                    // First press is unconditional: the gate proved the page is blocked
+                    if (press > 1) {
+                        val url = browserUrlExtractor.extractUrl(this@DefangAccessibilityService, pkg)
+                        if (url == null || !isBlockedUrl(url)) break
+                    }
+                    performGlobalAction(GLOBAL_ACTION_BACK)
+                }
+                gateSuppressedUntilMs[gateKey] = System.currentTimeMillis() + GO_BACK_SUPPRESS_MS
+                exitWatchedApp(pkg)
+            } finally {
+                leavingBrowserPkg = null
+            }
+        }
     }
 
     /** Launches the tag-scan screen; its result comes back via [nfcReceiver]. */
@@ -1476,8 +1523,13 @@ class DefangAccessibilityService : AccessibilityService() {
         const val ADAPTIVE_DECAY_INTERVAL_MS = 30 * 60_000L
         const val ADAPTIVE_MAX_LEVEL = 6
 
-        /** After "Go back" on the gate, don't re-fire for this long. */
-        const val GO_BACK_SUPPRESS_MS = 45_000L
+        /** After "Go back" on a site gate, ignore the URL while Home settles.
+         *  Must stay short: anything longer is free browsing (issue #105). */
+        const val GO_BACK_SUPPRESS_MS = 2_000L
+
+        /** Wait before each Back press in [leaveBlockedPage], and its cap. */
+        const val BACK_SETTLE_MS = 600L
+        const val MAX_BACK_PRESSES = 5
 
         /**
          * Delay after Home before killing the watched app's process, so the app
