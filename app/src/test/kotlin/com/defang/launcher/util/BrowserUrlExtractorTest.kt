@@ -32,6 +32,12 @@ class BrowserUrlExtractorTest {
     }
 
     @Test
+    fun invisibleDirectionMarkIsStripped() {
+        // Seen in Samsung Internet on an S22
+        assertEquals("m.youtube.com", urlFromBarText("\u200Em.youtube.com"))
+    }
+
+    @Test
     fun searchTextIsNotAUrl() {
         assertNull(urlFromBarText("how to fix a.b problems"))
         assertNull(urlFromBarText("hello world"))
