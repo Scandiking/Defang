@@ -1,3 +1,4 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
+    <string name="accessibility_service_description">Detecta qué app está en uso y lee la barra URL de tu navegador para que Defang pueda mostrar la pantalla de pausa al abrir apps observadas o páginas para adultos. Defang no registra, guarda ni transmite tu historial de navegación.</string>
 </resources>
