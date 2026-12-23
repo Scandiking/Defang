@@ -48,16 +48,20 @@ def main(badge_path: str, stats_path: str, previous_path: str | None) -> None:
                     by_version[path[len(PREFIX):-4]] += hits
                     by_week[week] += hits
 
-    # An all-time count can't shrink. If it does, a mirror's data went missing:
-    # fail and keep the last published number instead of publishing a wrong one.
+    # Upstream weekly files can change or go partly missing after we read them.
+    # Per-week counts are monotonic: keep the larger of previous and new, so old
+    # weeks never shrink while new weeks still get added.
     if previous_path:
         try:
             with open(previous_path, encoding="utf-8") as f:
-                previous = json.load(f)["total_downloads"]
+                prev_weeks = json.load(f)["by_week"]
         except (OSError, KeyError, ValueError):
-            previous = 0
-        if total < previous:
-            sys.exit(f"New total {total} < previous {previous}; refusing to publish.")
+            prev_weeks = {}
+        for week, prev_hits in prev_weeks.items():
+            if prev_hits > by_week.get(week, 0):
+                print(f"Week {week}: upstream {by_week.get(week, 0)} < kept {prev_hits}; keeping previous.")
+                total += prev_hits - by_week.get(week, 0)
+                by_week[week] = prev_hits
 
     with open(badge_path, "w", encoding="utf-8") as f:
         json.dump(
