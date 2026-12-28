@@ -17,6 +17,11 @@ interface SessionDao {
     @Update
     suspend fun update(session: SessionEntity)
 
+    /** Saves the progress of a still-open session. One statement, so a process
+     *  death can't store the paused total without the matching timestamp. */
+    @Query("UPDATE sessions SET lastSeenAt = :lastSeenAt, pausedMs = :pausedMs WHERE id = :id AND endTime = 0")
+    suspend fun saveProgress(id: Long, lastSeenAt: Long, pausedMs: Long)
+
     @Query("SELECT * FROM sessions WHERE id = :id LIMIT 1")
     suspend fun getById(id: Long): SessionEntity?
 

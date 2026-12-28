@@ -24,7 +24,7 @@ import com.defang.launcher.data.local.db.entity.WatchedUrlEntity
         AdaptiveGateStateEntity::class,
         AppFolderEntity::class,
     ],
-    version = 10,
+    version = 11,
     exportSchema = true,
 )
 abstract class DefangDatabase : RoomDatabase() {

@@ -14,6 +14,9 @@ import androidx.room.PrimaryKey
  *   in-progress session's cooldown target after an unexpected process death
  * pausedMs: total time the session sat paused (screen off, Home, watched app
  *   left within the resume grace) — not foreground use, so not counted (issue #60)
+ * lastSeenAt: last moment this open session was known to be in use, saved every
+ *   few seconds. After a process death, time past it is not use (issue #110).
+ *   0 on rows written before v11.
  */
 @Entity(tableName = "sessions")
 data class SessionEntity(
@@ -25,4 +28,5 @@ data class SessionEntity(
     val extensionUsed: Boolean = false,
     val watchedPattern: String? = null,
     val pausedMs: Long = 0L,
+    val lastSeenAt: Long = 0L,
 )

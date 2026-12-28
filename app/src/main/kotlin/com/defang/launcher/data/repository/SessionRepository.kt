@@ -32,11 +32,13 @@ class SessionRepository @Inject constructor(
         pattern: String? = null,
     ): Long {
         if (prefs.retentionLevel.first() == RetentionLevel.DONT_TRACK) return NO_TRACK_SESSION_ID
+        val now = System.currentTimeMillis()
         val entity = SessionEntity(
             packageName = packageName,
-            startTime = System.currentTimeMillis(),
+            startTime = now,
             intentDeclared = intentDeclared,
             watchedPattern = pattern,
+            lastSeenAt = now,
         )
         return dao.insert(entity)
     }
@@ -80,12 +82,10 @@ class SessionRepository @Inject constructor(
         )
     }
 
-    /** Persists the paused total of a still-open session, so recovery after
-     *  process death doesn't count paused time as use. */
-    suspend fun setPausedMs(sessionId: Long, pausedMs: Long) {
-        val existing = dao.getById(sessionId) ?: return
-        dao.update(existing.copy(pausedMs = pausedMs))
-    }
+    /** Persists how far a still-open session has come, so recovery after
+     *  process death counts neither paused time nor time spent dead as use. */
+    suspend fun saveProgress(sessionId: Long, lastSeenAt: Long, pausedMs: Long) =
+        dao.saveProgress(sessionId, lastSeenAt, pausedMs)
 
     /** The most recent session left open by an unexpected process death, if any. */
     suspend fun getOpenSession(): SessionEntity? = dao.getOpenSession()

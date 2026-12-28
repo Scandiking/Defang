@@ -28,6 +28,11 @@ class FakeSessionDao : SessionDao {
         if (idx >= 0) rows[idx] = session
     }
 
+    override suspend fun saveProgress(id: Long, lastSeenAt: Long, pausedMs: Long) {
+        val idx = rows.indexOfFirst { it.id == id && it.endTime == 0L }
+        if (idx >= 0) rows[idx] = rows[idx].copy(lastSeenAt = lastSeenAt, pausedMs = pausedMs)
+    }
+
     override suspend fun getById(id: Long): SessionEntity? = rows.find { it.id == id }
 
     override suspend fun getOpenSession(): SessionEntity? =

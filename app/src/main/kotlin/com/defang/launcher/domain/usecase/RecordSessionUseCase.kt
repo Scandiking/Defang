@@ -28,8 +28,9 @@ class RecordSessionUseCase @Inject constructor(
         pausedMs: Long? = null,
     ) = repo.endSession(sessionId, extensionUsed, endTime, pausedMs)
 
-    /** Saves the paused total of a still-open session. */
-    suspend fun setPausedMs(sessionId: Long, pausedMs: Long) = repo.setPausedMs(sessionId, pausedMs)
+    /** Saves when a still-open session was last in use, and its paused total. */
+    suspend fun saveProgress(sessionId: Long, lastSeenAt: Long, pausedMs: Long) =
+        repo.saveProgress(sessionId, lastSeenAt, pausedMs)
 
     /** The most recent session left open by an unexpected process death, if any. */
     suspend fun getOpenSession(): SessionEntity? = repo.getOpenSession()

@@ -13,7 +13,7 @@ class SessionRecoveryTest {
     fun `in front with time left resumes with the remainder`() {
         val action = SessionRecovery.decide(start, limit, now = start + 5 * minute, appInForeground = true)
 
-        assertEquals(RecoveryAction.Resume(10 * minute), action)
+        assertEquals(RecoveryAction.Resume(10 * minute, pausedMs = 0L), action)
     }
 
     @Test
@@ -31,7 +31,7 @@ class SessionRecoveryTest {
     }
 
     @Test
-    fun `not in front with time left closes at now`() {
+    fun `not in front with time left closes at now when last use is unknown`() {
         val now = start + 5 * minute
 
         val action = SessionRecovery.decide(start, limit, now, appInForeground = false)
@@ -61,7 +61,60 @@ class SessionRecoveryTest {
             start, limit, now = start + 20 * minute, appInForeground = true, pausedMs = 10 * minute,
         )
 
-        assertEquals(RecoveryAction.Resume(5 * minute), action)
+        assertEquals(RecoveryAction.Resume(5 * minute, pausedMs = 10 * minute), action)
+    }
+
+    // Issue #110: time the service was dead is not use.
+
+    private fun decideDead(
+        usedMs: Long, deadMs: Long, inFront: Boolean, pausedMs: Long = 0L,
+    ): RecoveryAction {
+        val lastSeenAt = start + pausedMs + usedMs
+        return SessionRecovery.decide(
+            start, limit, now = lastSeenAt + deadMs, appInForeground = inFront,
+            pausedMs = pausedMs, lastSeenAt = lastSeenAt, graceMs = 5 * minute,
+        )
+    }
+
+    @Test
+    fun `not in front closes at last use, not at restart`() {
+        assertEquals(
+            RecoveryAction.Close(start + 2 * minute),
+            decideDead(usedMs = 2 * minute, deadMs = 60 * minute, inFront = false),
+        )
+    }
+
+    @Test
+    fun `dead time within the grace does not eat the limit`() {
+        assertEquals(
+            RecoveryAction.Resume(13 * minute, pausedMs = 7 * minute),
+            decideDead(usedMs = 2 * minute, deadMs = 4 * minute, inFront = true, pausedMs = 3 * minute),
+        )
+    }
+
+    @Test
+    fun `dead past the grace closes at last use even when in front`() {
+        assertEquals(
+            RecoveryAction.Close(start + 2 * minute),
+            decideDead(usedMs = 2 * minute, deadMs = 6 * minute, inFront = true),
+        )
+    }
+
+    @Test
+    fun `limit used up before the death still expires`() {
+        assertEquals(
+            RecoveryAction.ExpireNow,
+            decideDead(usedMs = limit, deadMs = 60 * minute, inFront = true),
+        )
+    }
+
+    @Test
+    fun `last use ahead of the clock never counts past now`() {
+        val action = SessionRecovery.decide(
+            start, limit, now = start + minute, appInForeground = false, lastSeenAt = start + 9 * minute,
+        )
+
+        assertEquals(RecoveryAction.Close(start + minute), action)
     }
 
     @Test
