@@ -59,6 +59,14 @@ class DefangDatabaseMigrationTest {
         migrated.close()
     }
 
+    @Test
+    fun migrate10To11_addsSessionsLastSeenAt() {
+        helper.createDatabase(TEST_DB, 10).close()
+
+        val migrated = helper.runMigrationsAndValidate(TEST_DB, 11, true, AppModule.MIGRATION_10_11)
+        migrated.close()
+    }
+
     companion object {
         private const val TEST_DB = "migration-test"
     }

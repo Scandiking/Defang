@@ -98,6 +98,28 @@ class SessionRepositoryTest {
     }
 
     @Test
+    fun `startSession counts as seen at its start`() = runTest {
+        repo().startSession("com.example.app", null)
+
+        val row = sessionDao.rows.single()
+        assertEquals(row.startTime, row.lastSeenAt)
+    }
+
+    @Test
+    fun `saveProgress updates open sessions only`() = runTest {
+        val repository = repo()
+        val id = repository.startSession("com.example.app", null)
+
+        repository.saveProgress(id, lastSeenAt = 5_000L, pausedMs = 100L)
+        repository.endSession(id, endTime = 6_000L)
+        repository.saveProgress(id, lastSeenAt = 9_000L, pausedMs = 900L)
+
+        val row = sessionDao.rows.single()
+        assertEquals(5_000L, row.lastSeenAt)
+        assertEquals(100L, row.pausedMs)
+    }
+
+    @Test
     fun `startExtension links the new session back to the extended one`() = runTest {
         val repository = repo(RetentionLevel.INDEFINITE)
         val extendedId = repository.startSession("com.example.app", null)

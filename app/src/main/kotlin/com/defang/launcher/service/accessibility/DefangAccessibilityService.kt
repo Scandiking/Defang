@@ -118,6 +118,9 @@ class DefangAccessibilityService : AccessibilityService() {
     private var pausedTotalMs: Long = 0L
     private var pauseExpiryJob: Job? = null
 
+    // Saves the running session's lastSeenAt, see [sessionHeartbeatLoop].
+    private var heartbeatJob: Job? = null
+
     // Set when the limit ran out and the end card is up: time spent behind the
     // end card isn't use, so the row ends here, not when "Go home" is tapped.
     private var sessionExpiredAtMs: Long? = null
@@ -294,6 +297,8 @@ class DefangAccessibilityService : AccessibilityService() {
 
         lastUsageEventQueryMs = System.currentTimeMillis()
         foregroundPollJob = serviceScope.launch { pollForegroundAppLoop() }
+        heartbeatJob?.cancel()
+        heartbeatJob = serviceScope.launch { sessionHeartbeatLoop() }
 
         // Keep the watched-website cache live so edits in Settings take effect
         // without restarting the service.
@@ -1013,6 +1018,7 @@ class DefangAccessibilityService : AccessibilityService() {
             val (orphanConfig, _) = recoveryConfig(orphan.packageName, orphan.watchedPattern)
             val endTime = SessionRecovery.cappedEnd(
                 orphan.startTime, orphanConfig.sessionLimitMinutes * 60_000L, now, orphan.pausedMs,
+                orphan.lastSeenAt,
             )
             Log.d(TAG, "closing leaked session id=${orphan.id} pkg=${orphan.packageName}")
             recordSession.end(orphan.id, orphan.extensionUsed, endTime)
@@ -1026,13 +1032,25 @@ class DefangAccessibilityService : AccessibilityService() {
         // fresh gate, never a bogus end card.
         val inFront = focusedAppPackage() == pkg
 
-        when (val action = SessionRecovery.decide(open.startTime, limitMs, now, inFront, open.pausedMs)) {
+        val action = SessionRecovery.decide(
+            open.startTime, limitMs, now, inFront, open.pausedMs, open.lastSeenAt, PAUSE_GRACE_MS,
+        )
+        when (action) {
             is RecoveryAction.Close -> {
-                Log.d(TAG, "closing stale open session pkg=$pkg (not in front)")
+                Log.d(TAG, "closing stale open session pkg=$pkg (inFront=$inFront)")
                 recordSession.end(open.id, open.extensionUsed, action.endTime)
+                // Still in the app after a long gap: no window event will fire
+                // for it, so gate it here. If locked, the unlock does this.
+                if (inFront && isScreenUsable()) {
+                    if (pattern == null) {
+                        handleForegroundChange(pkg, null)
+                    } else {
+                        browserUrlExtractor.extractUrl(this, pkg)?.let { handleBrowserUrl(pkg, it) }
+                    }
+                }
             }
             RecoveryAction.ExpireNow -> {
-                // The limit already elapsed while the service was down — go
+                // The limit was already used up when the service died — go
                 // straight to the normal expiry flow instead of resuming a HUD
                 // with negative/zero time on it. The end card shows at most
                 // the limit, not however long the service was gone.
@@ -1044,7 +1062,9 @@ class DefangAccessibilityService : AccessibilityService() {
                 extensionUsedThisSession = open.extensionUsed
                 onSessionExpired(
                     pkg, pattern, open.id, effectiveConfig.cooldownMinutes, contentTrack,
-                    expiredAtMs = SessionRecovery.cappedEnd(open.startTime, limitMs, now, open.pausedMs),
+                    expiredAtMs = SessionRecovery.cappedEnd(
+                        open.startTime, limitMs, now, open.pausedMs, open.lastSeenAt,
+                    ),
                 )
             }
             is RecoveryAction.Resume -> {
@@ -1053,8 +1073,9 @@ class DefangAccessibilityService : AccessibilityService() {
                 currentWatchedPackage = pkg
                 currentWatchedPattern = pattern
                 sessionStartMs = open.startTime
-                pausedTotalMs = open.pausedMs
+                pausedTotalMs = action.pausedMs
                 extensionUsedThisSession = open.extensionUsed
+                recordSession.saveProgress(open.id, now, pausedTotalMs)
                 grayscale.enable()
                 attachTimerOverlay(
                     pkg, pattern, open.id,
@@ -1097,6 +1118,7 @@ class DefangAccessibilityService : AccessibilityService() {
         grayscale.disable() // end card and home screen render in color
 
         sessionExpiredAtMs = expiredAtMs
+        recordSession.saveProgress(sessionId, expiredAtMs, pausedTotalMs)
         val durationMs = expiredAtMs - sessionStartMs - pausedTotalMs
         val config = resolveConfig(pkg) ?: defaultBrowserConfig(pkg)
         // No "more time" for the adult track — a 10-minute extension on a
@@ -1191,6 +1213,7 @@ class DefangAccessibilityService : AccessibilityService() {
         grayscale.disable()
         val expiredAtMs = System.currentTimeMillis()
         sessionExpiredAtMs = expiredAtMs
+        recordSession.saveProgress(sessionId, expiredAtMs, pausedTotalMs)
         val durationMs = expiredAtMs - sessionStartMs - pausedTotalMs
         val config = resolveConfig(pkg) ?: defaultBrowserConfig(pkg)
         offlinePromptSelector.resetSession()
@@ -1343,12 +1366,31 @@ class DefangAccessibilityService : AccessibilityService() {
         return power?.isInteractive != false && !grayscale.isDeviceLocked()
     }
 
+    /**
+     * Saves every [HEARTBEAT_INTERVAL_MS] that the current session is in use,
+     * so that after a process death [recoverOpenSession] knows when the counting
+     * stopped (issue #110). Silent while paused or behind the end card: those
+     * already saved the moment use ended.
+     */
+    private suspend fun sessionHeartbeatLoop() {
+        while (true) {
+            delay(HEARTBEAT_INTERVAL_MS)
+            val id = currentSessionId ?: continue
+            if (pausedAtMs != null || sessionExpiredAtMs != null) continue
+            recordSession.saveProgress(id, System.currentTimeMillis(), pausedTotalMs)
+        }
+    }
+
     private fun pauseSession(reason: String) {
-        if (currentWatchedPackage == null || currentSessionId == null) return
+        val sessionId = currentSessionId ?: return
+        if (currentWatchedPackage == null) return
         // Behind the end card the row already stopped at the expiry
         if (pausedAtMs != null || sessionExpiredAtMs != null) return
         Log.d(TAG, "pause session pkg=$currentWatchedPackage ($reason)")
-        pausedAtMs = System.currentTimeMillis()
+        val pausedAt = System.currentTimeMillis()
+        pausedAtMs = pausedAt
+        val pausedBefore = pausedTotalMs
+        serviceScope.launch { recordSession.saveProgress(sessionId, pausedAt, pausedBefore) }
         cancelPendingSessionEnd()
         currentTimerOverlay?.pause()
         pauseExpiryJob?.cancel()
@@ -1366,10 +1408,11 @@ class DefangAccessibilityService : AccessibilityService() {
         if (!isScreenUsable()) return
         pauseExpiryJob?.cancel()
         pauseExpiryJob = null
-        pausedTotalMs += System.currentTimeMillis() - pausedAt
+        val now = System.currentTimeMillis()
+        pausedTotalMs += now - pausedAt
         pausedAtMs = null
         Log.d(TAG, "resume session pkg=$currentWatchedPackage pausedTotalMs=$pausedTotalMs")
-        currentSessionId?.let { recordSession.setPausedMs(it, pausedTotalMs) }
+        currentSessionId?.let { recordSession.saveProgress(it, now, pausedTotalMs) }
         currentTimerOverlay?.resume()
         grayscale.enable()
     }
@@ -1471,6 +1514,8 @@ class DefangAccessibilityService : AccessibilityService() {
         isRunning = false
         foregroundPollJob?.cancel()
         foregroundPollJob = null
+        heartbeatJob?.cancel()
+        heartbeatJob = null
         runCatching { unregisterReceiver(screenReceiver) }
         runCatching { unregisterReceiver(nfcReceiver) }
         runCatching { unregisterReceiver(qrReceiver) }
@@ -1510,6 +1555,10 @@ class DefangAccessibilityService : AccessibilityService() {
         /** How long a paused session (screen off, Home) can wait for the user
          *  to come back before it ends, at the pause moment (issue #60). */
         const val PAUSE_GRACE_MS = 5 * 60_000L
+
+        /** How often a running session saves that it is still in use. Also the
+         *  most use that can be lost when the process dies (issue #110). */
+        const val HEARTBEAT_INTERVAL_MS = 15_000L
 
         /**
          * Adaptive gate threshold (issue #16) tuning. Reopening a gate within
