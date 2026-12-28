@@ -1,0 +1,1 @@
+Time when Defang was not running, for example after Android closed it, no longer counts as app usage. It used to eat into your session limit and could show an end card you had not earned. If Defang has been gone for more than 5 minutes, you get the gate again.

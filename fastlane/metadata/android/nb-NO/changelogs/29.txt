@@ -1,0 +1,1 @@
+Tid der Defang ikke kjørte, for eksempel etter at Android lukket den, telles ikke lenger som bruk. Før spiste den av øktgrensen og kunne vise et sluttkort du ikke hadde gjort deg fortjent til. Har Defang vært borte i mer enn 5 minutter, får du porten på nytt.
