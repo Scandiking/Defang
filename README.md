@@ -245,13 +245,13 @@ Defang ships in English and Norwegian (Bokmål). Other languages are crowdsource
 
 Remember there are two modules: `Defang/app` and `Defang/awareness.` The `app` is the interface, the buttons and the like. The `awareness` is the tidbits about how social media is manipulating you. The Weblate banner shows these modules as one at first in this README. Here is the status for `app` and `awareness` respectively.
 
-App:
-<a href="https://hosted.weblate.org/engage/defang/"><img src="https://hosted.weblate.org/widget/defang/app/multi-auto.svg" alt="Translation status"></a>
-As you can see, there are quite a few languages regarding the interface.
+App:  
+<a href="https://hosted.weblate.org/engage/defang/"><img src="https://hosted.weblate.org/widget/defang/app/multi-auto.svg" alt="Translation status"></a>  
+As you can see, there are quite a few languages regarding the interface.  
 
-Awareness:
-<a href="https://hosted.weblate.org/engage/defang/"><img src="https://hosted.weblate.org/widget/defang/awareness/multi-auto.svg" alt="Translation status"></a>
-For the awareness tidbits, not so many. You're welcome to help translate!
+Awareness:  
+<a href="https://hosted.weblate.org/engage/defang/"><img src="https://hosted.weblate.org/widget/defang/awareness/multi-auto.svg" alt="Translation status"></a>  
+For the awareness tidbits, not so many. You're welcome to help translate!  
 
 ---
 
