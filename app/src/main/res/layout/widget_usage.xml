@@ -24,7 +24,7 @@
         android:layout_height="wrap_content"
         android:layout_marginTop="8dp"
         android:text="@string/widget_no_sessions"
-        android:textColor="#66FFFFFF"
+        android:textColor="#99FFFFFF"
         android:textSize="13sp" />
 
     <LinearLayout

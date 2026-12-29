@@ -6,7 +6,7 @@ import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
 
-private val DarkColorScheme = darkColorScheme(
+internal val DarkColorScheme = darkColorScheme(
     primary = Accent,
     onPrimary = OnBackgroundDark,
     background = BackgroundDark,
@@ -15,18 +15,20 @@ private val DarkColorScheme = darkColorScheme(
     onSurface = OnBackgroundDark,
     surfaceVariant = SurfaceDark,
     onSurfaceVariant = SubtleTextDark,
-    error = DestructiveRed,
+    surfaceContainerHigh = SurfaceHighDark,
+    error = DestructiveRedDark,
 )
 
-private val LightColorScheme = lightColorScheme(
-    primary = Accent,
-    onPrimary = OnBackgroundLight,
+internal val LightColorScheme = lightColorScheme(
+    primary = AccentLight,
+    onPrimary = SurfaceLight,
     background = BackgroundLight,
     onBackground = OnBackgroundLight,
     surface = SurfaceLight,
     onSurface = OnBackgroundLight,
     surfaceVariant = SurfaceLight,
     onSurfaceVariant = SubtleTextLight,
+    surfaceContainerHigh = SurfaceHighLight,
     error = DestructiveRed,
 )
 

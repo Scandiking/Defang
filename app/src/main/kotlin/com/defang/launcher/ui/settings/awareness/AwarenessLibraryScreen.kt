@@ -108,7 +108,7 @@ fun AwarenessLibraryScreen(onBack: () -> Unit) {
                                 Text(
                                     text = source,
                                     style = MaterialTheme.typography.labelSmall,
-                                    color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.55f),
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
                                     modifier = Modifier.padding(top = 8.dp),
                                 )
                             }

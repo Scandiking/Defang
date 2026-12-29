@@ -13,7 +13,6 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.outlined.Delete
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
@@ -39,6 +38,7 @@ import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.defang.launcher.R
 import com.defang.launcher.domain.model.WatchedUrl
+import com.defang.launcher.ui.theme.DefangAlertDialog
 import java.time.LocalDate
 import java.time.Month
 
@@ -90,7 +90,7 @@ fun WatchedSitesScreen(
             Text(
                 text = stringResource(R.string.sites_desc),
                 style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onBackground.copy(alpha = 0.6f),
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
                 modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 12.dp),
             )
 
@@ -110,7 +110,7 @@ fun WatchedSitesScreen(
                     Text(
                         text = stringResource(R.string.sites_builtin_adult_desc),
                         style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onBackground.copy(alpha = 0.6f),
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
                 }
                 Spacer(modifier = Modifier.width(8.dp))
@@ -174,7 +174,7 @@ fun WatchedSitesScreen(
                 Text(
                     text = stringResource(R.string.sites_empty),
                     style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onBackground.copy(alpha = 0.5f),
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
                     modifier = Modifier.padding(16.dp),
                 )
             } else {
@@ -210,9 +210,10 @@ private fun WatchedSiteRow(
             Text(
                 text = site.pattern,
                 style = MaterialTheme.typography.bodyLarge,
-                color = MaterialTheme.colorScheme.onBackground.copy(
-                    alpha = if (site.enabled) 1f else 0.4f,
-                ),
+                color = if (site.enabled)
+                    MaterialTheme.colorScheme.onBackground
+                else
+                    MaterialTheme.colorScheme.onSurfaceVariant,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
                 modifier = Modifier.weight(1f),
@@ -256,7 +257,7 @@ private fun AdultListOffDialog(onConfirm: () -> Unit, onDismiss: () -> Unit) {
     } else {
         R.string.sites_builtin_adult_off_body
     }
-    AlertDialog(
+    DefangAlertDialog(
         onDismissRequest = onDismiss,
         title = { Text(stringResource(R.string.sites_builtin_adult_off_title)) },
         text = { Text(stringResource(body)) },

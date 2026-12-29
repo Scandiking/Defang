@@ -27,7 +27,8 @@ class SessionTimerOverlay(
         val root = LinearLayout(context).apply {
             orientation = LinearLayout.VERTICAL
             gravity = Gravity.CENTER
-            setBackgroundColor(Color.argb(180, 10, 10, 10))
+            // Nearly solid, so the time stays readable on top of a white app
+            setBackgroundColor(Color.argb(240, 10, 10, 10))
             setPadding(16, 8, 16, 8)
         }
 
@@ -57,7 +58,7 @@ class SessionTimerOverlay(
                     tvTimer.text = formatMillis(millisUntilFinished)
                     // Turn subtle red in last 60 seconds
                     if (millisUntilFinished < 60_000L) {
-                        tvTimer.setTextColor(Color.rgb(176, 64, 64))
+                        tvTimer.setTextColor(Color.rgb(208, 106, 106))
                     }
                 }
             }
