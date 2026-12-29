@@ -302,7 +302,7 @@ private fun UnlockScreen(
                 Text(
                     text = stringResource(R.string.nfc_slide_fallback),
                     style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onBackground.copy(alpha = 0.6f),
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
                     textAlign = TextAlign.Center,
                     modifier = Modifier.padding(top = 40.dp, bottom = 8.dp),
                 )
@@ -344,7 +344,7 @@ private fun SlideToOpen(onComplete: () -> Unit) {
         Text(
             text = stringResource(R.string.nfc_slide_label),
             style = MaterialTheme.typography.bodyLarge,
-            color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.7f),
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
             modifier = Modifier.fillMaxWidth(),
             textAlign = TextAlign.Center,
         )

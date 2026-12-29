@@ -115,8 +115,7 @@ class LauncherActivity : ComponentActivity() {
                                             candidate.packageName,
                                         ),
                                         style = androidx.compose.material3.MaterialTheme.typography.bodySmall,
-                                        color = androidx.compose.material3.MaterialTheme.colorScheme.onBackground
-                                            .copy(alpha = 0.6f),
+                                        color = androidx.compose.material3.MaterialTheme.colorScheme.onSurfaceVariant,
                                     )
                                 }
                                 androidx.compose.foundation.layout.Spacer(

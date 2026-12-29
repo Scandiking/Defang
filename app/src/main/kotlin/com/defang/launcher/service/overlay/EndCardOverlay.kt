@@ -72,7 +72,7 @@ class EndCardOverlay(
             else
                 context.getString(com.defang.launcher.R.string.endcard_intent_none)
             textSize = 13f
-            setTextColor(Color.rgb(128, 128, 128))
+            setTextColor(Color.rgb(138, 138, 138))
             gravity = Gravity.CENTER
             setPadding(0, 0, 0, 48)
         }
@@ -101,7 +101,7 @@ class EndCardOverlay(
         val btnAnotherPrompt = Button(context).apply {
             text = context.getString(com.defang.launcher.R.string.endcard_another_prompt)
             textSize = 12f
-            setTextColor(Color.rgb(128, 128, 128))
+            setTextColor(Color.rgb(138, 138, 138))
             setBackgroundColor(Color.TRANSPARENT)
             val lp = LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.WRAP_CONTENT,
@@ -118,7 +118,7 @@ class EndCardOverlay(
                 text = context.getString(com.defang.launcher.R.string.endcard_more_time)
                 visibility = View.GONE // hidden for first 30s
                 textSize = 13f
-                setTextColor(Color.rgb(128, 128, 128))
+                setTextColor(Color.rgb(138, 138, 138))
                 setBackgroundColor(Color.argb(30, 128, 128, 128))
                 val lp = LinearLayout.LayoutParams(
                     LinearLayout.LayoutParams.MATCH_PARENT,
@@ -151,9 +151,9 @@ class EndCardOverlay(
 
             etReason = EditText(context).apply {
                 hint = context.getString(com.defang.launcher.R.string.endcard_why_hint)
-                setHintTextColor(Color.rgb(80, 80, 80))
+                setHintTextColor(Color.rgb(150, 150, 150))
                 setTextColor(Color.rgb(200, 200, 200))
-                setBackgroundColor(Color.argb(60, 255, 255, 255))
+                setBackgroundColor(Color.argb(30, 255, 255, 255))
                 textSize = 14f
                 minLines = 2
                 maxLines = 4
@@ -206,7 +206,7 @@ class EndCardOverlay(
             val tvNoExtension = TextView(context).apply {
                 text = context.getString(com.defang.launcher.R.string.endcard_extension_used)
                 textSize = 12f
-                setTextColor(Color.rgb(96, 96, 96))
+                setTextColor(Color.rgb(138, 138, 138))
                 gravity = Gravity.CENTER
                 val lp = LinearLayout.LayoutParams(
                     LinearLayout.LayoutParams.MATCH_PARENT,

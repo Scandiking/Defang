@@ -21,7 +21,11 @@ class ContrastTest {
             "primary" to scheme.primary,
             "error" to scheme.error,
         )
-        val backgrounds = mapOf("background" to scheme.background, "surface" to scheme.surface)
+        val backgrounds = mapOf(
+            "background" to scheme.background,
+            "surface" to scheme.surface,
+            "surfaceContainerHigh" to scheme.surfaceContainerHigh,
+        )
         for ((text, fg) in texts) for ((back, bg) in backgrounds) {
             val ratio = contrast(fg, bg)
             assertTrue("$name: $text on $back is $ratio:1", ratio >= 4.5f)

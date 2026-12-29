@@ -342,7 +342,7 @@ fun LauncherScreen(
                     Text(
                         text = openFolder.name,
                         style = MaterialTheme.typography.labelLarge,
-                        color = MaterialTheme.colorScheme.onBackground.copy(alpha = 0.5f),
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
                         modifier = Modifier
                             .fillMaxWidth()
                             .clickable { openFolderId = null }
@@ -464,7 +464,7 @@ private fun FolderRow(
                 Text(
                     text = stringResource(R.string.folder_indicator),
                     style = MaterialTheme.typography.bodyLarge,
-                    color = MaterialTheme.colorScheme.onBackground.copy(alpha = 0.5f),
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
                     modifier = Modifier.padding(start = 8.dp),
                 )
             }
@@ -638,7 +638,7 @@ private fun LetterRail(
                 color = if (letter == activeLetter)
                     MaterialTheme.colorScheme.primary
                 else
-                    MaterialTheme.colorScheme.onBackground.copy(alpha = 0.4f),
+                    MaterialTheme.colorScheme.onSurfaceVariant,
                 modifier = Modifier.padding(
                     horizontal = (8 * scale).dp,
                     vertical = (1 * scale).dp,
@@ -777,7 +777,7 @@ fun RenameDialog(
                         stringResource(R.string.rename_dialog_source, installSource, packageName)
                     },
                     style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onBackground.copy(alpha = 0.6f),
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
                 Spacer(modifier = Modifier.height(12.dp))
                 OutlinedTextField(

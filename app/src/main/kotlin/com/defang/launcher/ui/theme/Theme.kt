@@ -15,6 +15,7 @@ internal val DarkColorScheme = darkColorScheme(
     onSurface = OnBackgroundDark,
     surfaceVariant = SurfaceDark,
     onSurfaceVariant = SubtleTextDark,
+    surfaceContainerHigh = SurfaceHighDark,
     error = DestructiveRedDark,
 )
 
@@ -27,6 +28,7 @@ internal val LightColorScheme = lightColorScheme(
     onSurface = OnBackgroundLight,
     surfaceVariant = SurfaceLight,
     onSurfaceVariant = SubtleTextLight,
+    surfaceContainerHigh = SurfaceHighLight,
     error = DestructiveRed,
 )
 
