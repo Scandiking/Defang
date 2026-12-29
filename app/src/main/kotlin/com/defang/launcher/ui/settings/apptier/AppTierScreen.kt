@@ -3,15 +3,21 @@ package com.defang.launcher.ui.settings.apptier
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.selection.selectableGroup
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Clear
 import androidx.compose.material.icons.filled.Search
@@ -35,6 +41,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import com.defang.launcher.R
@@ -114,6 +121,8 @@ fun AppTierScreen(
         }
     }
 }
+
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun AppTierRow(
     item: AppTierItem,
@@ -143,44 +152,64 @@ private fun AppTierRow(
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
 
-        Row(
+        // Wraps whole options onto a new line when a language or font size
+        // needs more room, so labels never break mid-word
+        FlowRow(
             modifier = Modifier.fillMaxWidth(),
-            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.SpaceBetween,
         ) {
-            // Utility radio
-            RadioButton(
-                selected = item.tier == AppTier.UTILITY,
-                onClick = { onTierChange(AppTier.UTILITY) },
-            )
-            Text(
-                text = stringResource(R.string.tier_utility),
-                style = MaterialTheme.typography.labelLarge,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-
-            // Watched radio
-            RadioButton(
-                selected = item.tier == AppTier.WATCHED,
-                onClick = { onTierChange(AppTier.WATCHED) },
-            )
-            Text(
-                text = stringResource(R.string.tier_watched),
-                style = MaterialTheme.typography.labelLarge,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-
-            Spacer(modifier = Modifier.weight(1f))
+            FlowRow(modifier = Modifier.selectableGroup()) {
+                TierOption(
+                    label = stringResource(R.string.tier_utility),
+                    selected = item.tier == AppTier.UTILITY,
+                    onClick = { onTierChange(AppTier.UTILITY) },
+                )
+                TierOption(
+                    label = stringResource(R.string.tier_watched),
+                    selected = item.tier == AppTier.WATCHED,
+                    onClick = { onTierChange(AppTier.WATCHED) },
+                )
+            }
 
             // Hidden from the drawer — still reachable via drawer search
-            Checkbox(
-                checked = item.hidden,
-                onCheckedChange = onHiddenChange,
-            )
-            Text(
-                text = stringResource(R.string.tier_hidden),
-                style = MaterialTheme.typography.labelLarge,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
+            Row(
+                modifier = Modifier
+                    .toggleable(
+                        value = item.hidden,
+                        role = Role.Checkbox,
+                        onValueChange = onHiddenChange,
+                    )
+                    .heightIn(min = 48.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Checkbox(checked = item.hidden, onCheckedChange = null)
+                OptionLabel(stringResource(R.string.tier_hidden))
+            }
         }
     }
+}
+
+/** Radio button and label as one touch target. */
+@Composable
+private fun TierOption(label: String, selected: Boolean, onClick: () -> Unit) {
+    Row(
+        modifier = Modifier
+            .selectable(selected = selected, role = Role.RadioButton, onClick = onClick)
+            .heightIn(min = 48.dp)
+            .padding(end = 12.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        RadioButton(selected = selected, onClick = null)
+        OptionLabel(label)
+    }
+}
+
+@Composable
+private fun OptionLabel(text: String) {
+    Text(
+        text = text,
+        style = MaterialTheme.typography.labelLarge,
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
+        modifier = Modifier.padding(start = 8.dp),
+    )
 }
