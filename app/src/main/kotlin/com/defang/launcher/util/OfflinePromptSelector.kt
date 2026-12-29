@@ -70,5 +70,5 @@ class OfflinePromptSelector @Inject constructor(
 
     private fun poolFor(category: Category): List<String> =
         if (category == Category.CUSTOM) customTasks
-        else context.resources.getStringArray(category.arrayResId).toList()
+        else context.withAppLanguage().resources.getStringArray(category.arrayResId).toList()
 }

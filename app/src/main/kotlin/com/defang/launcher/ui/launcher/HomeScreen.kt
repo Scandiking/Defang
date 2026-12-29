@@ -29,6 +29,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontStyle
@@ -40,7 +41,6 @@ import com.defang.launcher.domain.model.HomeScreenMode
 import kotlinx.coroutines.delay
 import java.time.LocalDateTime
 import java.time.format.DateTimeFormatter
-import java.util.Locale
 
 @Composable
 fun HomeScreen(
@@ -67,7 +67,7 @@ fun HomeScreen(
 
     val timeStr = now.format(DateTimeFormatter.ofPattern("HH:mm"))
     // Locale-correct "weekday, day, month" ordering and punctuation
-    val locale = Locale.getDefault()
+    val locale = LocalConfiguration.current.locales[0]
     val datePattern = remember(locale) {
         DateFormat.getBestDateTimePattern(locale, "EEEEdMMMM")
     }

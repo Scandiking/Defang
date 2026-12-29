@@ -14,6 +14,7 @@ import com.defang.launcher.data.repository.AppConfigRepository
 import com.defang.launcher.data.repository.SessionRepository
 import com.defang.launcher.domain.model.AppTier
 import com.defang.launcher.ui.settings.SettingsActivity
+import com.defang.launcher.util.withAppLanguage
 import dagger.hilt.android.AndroidEntryPoint
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -96,7 +97,7 @@ class UsageWidgetProvider : AppWidgetProvider() {
             views.setTextViewText(ids.label, row.label)
             views.setTextViewText(
                 ids.value,
-                context.getString(R.string.widget_usage_value, row.minutes, row.limitMinutes),
+                context.withAppLanguage().getString(R.string.widget_usage_value, row.minutes, row.limitMinutes),
             )
             views.setProgressBar(
                 ids.bar,

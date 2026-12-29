@@ -41,6 +41,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
@@ -52,7 +53,6 @@ import com.defang.launcher.data.repository.ExtensionJustification
 import com.defang.launcher.domain.model.RetentionLevel
 import kotlinx.coroutines.launch
 import java.text.SimpleDateFormat
-import java.util.Locale
 import kotlin.math.roundToInt
 
 /**
@@ -340,6 +340,7 @@ private fun ChartControls(
 
 @Composable
 private fun JustificationRow(justification: ExtensionJustification) {
+    val locale = LocalConfiguration.current.locales[0]
     Column(modifier = Modifier.padding(vertical = 6.dp)) {
         Text(
             text = justification.reason,
@@ -347,7 +348,7 @@ private fun JustificationRow(justification: ExtensionJustification) {
         )
         Text(
             text = "${justification.packageName.substringAfterLast('.')} · ${
-                SimpleDateFormat("MMM d, HH:mm", Locale.getDefault()).format(justification.timestamp)
+                SimpleDateFormat("MMM d, HH:mm", locale).format(justification.timestamp)
             }",
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onBackground.copy(alpha = 0.6f),
@@ -408,8 +409,9 @@ private fun RetentionConfirmDialog(
         pluralStringResource(R.plurals.usage_retention_confirm_body_all, count, count)
     } else {
         val cutoff = level.cutoffMillis() ?: 0L
-        val date = remember(cutoff) {
-            SimpleDateFormat("d MMM yyyy", Locale.getDefault()).format(cutoff)
+        val locale = LocalConfiguration.current.locales[0]
+        val date = remember(cutoff, locale) {
+            SimpleDateFormat("d MMM yyyy", locale).format(cutoff)
         }
         pluralStringResource(R.plurals.usage_retention_confirm_body, count, count, date)
     }

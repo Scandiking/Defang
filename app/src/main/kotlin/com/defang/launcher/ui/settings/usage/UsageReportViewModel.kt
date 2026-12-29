@@ -1,5 +1,6 @@
 package com.defang.launcher.ui.settings.usage
 
+import android.content.Context
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.defang.launcher.data.local.datastore.PreferencesDataStore
@@ -8,7 +9,9 @@ import com.defang.launcher.data.repository.AppConfigRepository
 import com.defang.launcher.data.repository.ExtensionJustification
 import com.defang.launcher.data.repository.SessionRepository
 import com.defang.launcher.domain.model.RetentionLevel
+import com.defang.launcher.util.appLocale
 import dagger.hilt.android.lifecycle.HiltViewModel
+import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -17,7 +20,6 @@ import kotlinx.coroutines.launch
 import java.time.LocalDate
 import java.time.ZoneId
 import java.time.format.TextStyle
-import java.util.Locale
 import com.defang.launcher.domain.model.SessionDuration
 import com.defang.launcher.domain.usecase.SessionCapResolver
 import javax.inject.Inject
@@ -43,6 +45,7 @@ enum class Bucket { DAY, WEEK, MONTH }
  */
 @HiltViewModel
 class UsageReportViewModel @Inject constructor(
+    @ApplicationContext private val context: Context,
     private val sessionRepo: SessionRepository,
     private val appConfigRepo: AppConfigRepository,
     private val prefs: PreferencesDataStore,
@@ -193,7 +196,7 @@ class UsageReportViewModel @Inject constructor(
         Bucket.DAY -> (range.days - 1 downTo 0).map { daysAgo ->
             val day = today.minusDays(daysAgo)
             dayBucket(sessions, day, day.plusDays(1), zone) {
-                day.dayOfWeek.getDisplayName(TextStyle.SHORT, Locale.getDefault())
+                day.dayOfWeek.getDisplayName(TextStyle.SHORT, context.appLocale())
             }
         }
 
@@ -215,7 +218,7 @@ class UsageReportViewModel @Inject constructor(
                 val monthStart = monthAnchor.withDayOfMonth(1)
                 val monthEnd = monthStart.plusMonths(1)
                 dayBucket(sessions, monthStart, monthEnd, zone) {
-                    monthStart.month.getDisplayName(TextStyle.SHORT, Locale.getDefault())
+                    monthStart.month.getDisplayName(TextStyle.SHORT, context.appLocale())
                 }
             }
         }
