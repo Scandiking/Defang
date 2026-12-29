@@ -345,6 +345,8 @@
     <string name="usage_range_3mo">3 måneder</string>
     <string name="usage_range_6mo">6 måneder</string>
     <string name="usage_range_12mo">12 måneder</string>
+    <!-- Shown when someone swipes sideways on the usage report -->
+    <string name="usage_no_swiping">Nei. Trykk på knappen. Sveiping er nettopp manipulasjonen fra sosiale medier.</string>
     <string name="usage_justifications_title">Begrunnelser for forlengelse</string>
     <string name="usage_justifications_desc">Det du sa da du ba om mer tid — se om det holdt vann.</string>
     <string name="usage_justifications_empty">Ingen forlengelser brukt i denne perioden.</string>

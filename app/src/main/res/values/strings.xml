@@ -364,6 +364,8 @@
     <string name="usage_range_3mo">3 months</string>
     <string name="usage_range_6mo">6 months</string>
     <string name="usage_range_12mo">12 months</string>
+    <!-- Shown when someone swipes sideways on the usage report -->
+    <string name="usage_no_swiping">No. Push the button. Swiping is the social media manipulation in question.</string>
 
 
     <string name="usage_justifications_title">Extension justifications</string>

@@ -5,7 +5,9 @@ import android.widget.Toast
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -37,7 +39,9 @@ import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -47,18 +51,24 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.defang.launcher.R
 import com.defang.launcher.domain.model.RetentionLevel
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import java.text.SimpleDateFormat
+import kotlin.math.abs
 
 /**
  * Usage report. Reads top to bottom: pick a period, its total, how it spread
@@ -109,172 +119,226 @@ fun UsageReportScreen(
             containerColor = MaterialTheme.colorScheme.background,
         ) { padding ->
             val r = report ?: return@Scaffold
+            // Counted, so another swipe restarts the notice's time on screen
+            var swipes by remember { mutableIntStateOf(0) }
 
-            Column(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .padding(padding)
-                    .verticalScroll(rememberScrollState())
-                    .padding(horizontal = 16.dp),
-            ) {
-                // ── Period ──
-                OptionRow(
-                    options = ReportRange.entries,
-                    selected = r.range,
-                    label = { rangeLabel(it) },
-                    onSelect = viewModel::setRange,
-                )
+            Box(modifier = Modifier.fillMaxSize().padding(padding)) {
+                Column(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .onSidewaysSwipe { swipes++ }
+                        .verticalScroll(rememberScrollState())
+                        .padding(horizontal = 16.dp),
+                ) {
+                    // ── Period ──
+                    OptionRow(
+                        options = ReportRange.entries,
+                        selected = r.range,
+                        label = { rangeLabel(it) },
+                        onSelect = viewModel::setRange,
+                    )
 
-                Text(
-                    text = formatMinutes(r.totalMinutes),
-                    style = MaterialTheme.typography.headlineLarge,
-                    modifier = Modifier.padding(top = 16.dp),
-                )
-                SubtleText(formatDateRange(r.firstDay, r.lastDay, locale))
-                SubtleText(stringResource(R.string.usage_period_opens, r.totalOpens))
-                SubtleText(periodComparison(r.totalMinutes, r.totalMinutesPrevPeriod))
-                val historyStart = r.historyStart
-                if (retentionLevel == RetentionLevel.DONT_TRACK) {
-                    SubtleText(stringResource(R.string.usage_tracking_off))
-                } else if (historyStart != null && historyStart > r.firstDay) {
-                    SubtleText(
+                    Text(
+                        text = formatMinutes(r.totalMinutes),
+                        style = MaterialTheme.typography.headlineLarge,
+                        modifier = Modifier.padding(top = 16.dp),
+                    )
+                    SubtleText(formatDateRange(r.firstDay, r.lastDay, locale))
+                    SubtleText(stringResource(R.string.usage_period_opens, r.totalOpens))
+                    SubtleText(periodComparison(r.totalMinutes, r.totalMinutesPrevPeriod))
+                    val historyStart = r.historyStart
+                    if (retentionLevel == RetentionLevel.DONT_TRACK) {
+                        SubtleText(stringResource(R.string.usage_tracking_off))
+                    } else if (historyStart != null && historyStart > r.firstDay) {
+                        SubtleText(
+                            stringResource(
+                                R.string.usage_history_from,
+                                formatDate(historyStart, "dMMMyyyy", locale),
+                            ),
+                        )
+                    }
+
+                    // ── Over time ──
+                    SectionHeader(
                         stringResource(
-                            R.string.usage_history_from,
-                            formatDate(historyStart, "dMMMyyyy", locale),
+                            when (r.range.bucket) {
+                                Bucket.DAY -> R.string.usage_by_day
+                                Bucket.WEEK -> R.string.usage_by_week
+                                Bucket.MONTH -> R.string.usage_by_month
+                            },
                         ),
                     )
-                }
+                    UsageChart(
+                        points = r.series,
+                        bucket = r.range.bucket,
+                        lastDay = r.lastDay,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(top = 8.dp),
+                    )
 
-                // ── Over time ──
-                SectionHeader(
-                    stringResource(
-                        when (r.range.bucket) {
-                            Bucket.DAY -> R.string.usage_by_day
-                            Bucket.WEEK -> R.string.usage_by_week
-                            Bucket.MONTH -> R.string.usage_by_month
-                        },
-                    ),
-                )
-                UsageChart(
-                    points = r.series,
-                    bucket = r.range.bucket,
-                    lastDay = r.lastDay,
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(top = 8.dp),
-                )
-
-                // ── Per-app totals ──
-                if (r.perApp.isNotEmpty()) {
-                    SectionHeader(stringResource(R.string.usage_per_app))
-                    val maxApp = r.perApp.maxOf { it.minutes }.coerceAtLeast(1)
-                    r.perApp.forEach { app ->
-                        Column(modifier = Modifier.padding(vertical = 4.dp)) {
-                            Row(modifier = Modifier.fillMaxWidth()) {
-                                Text(
-                                    text = app.label,
-                                    style = MaterialTheme.typography.bodyMedium,
-                                    modifier = Modifier.weight(1f),
-                                )
-                                Text(
-                                    text = stringResource(
-                                        R.string.usage_app_line,
-                                        formatMinutes(app.minutes),
-                                        app.sessionCount,
-                                    ),
-                                    style = MaterialTheme.typography.bodySmall,
-                                    color = MaterialTheme.colorScheme.onBackground.copy(alpha = 0.7f),
+                    // ── Per-app totals ──
+                    if (r.perApp.isNotEmpty()) {
+                        SectionHeader(stringResource(R.string.usage_per_app))
+                        val maxApp = r.perApp.maxOf { it.minutes }.coerceAtLeast(1)
+                        r.perApp.forEach { app ->
+                            Column(modifier = Modifier.padding(vertical = 4.dp)) {
+                                Row(modifier = Modifier.fillMaxWidth()) {
+                                    Text(
+                                        text = app.label,
+                                        style = MaterialTheme.typography.bodyMedium,
+                                        modifier = Modifier.weight(1f),
+                                    )
+                                    Text(
+                                        text = stringResource(
+                                            R.string.usage_app_line,
+                                            formatMinutes(app.minutes),
+                                            app.sessionCount,
+                                        ),
+                                        style = MaterialTheme.typography.bodySmall,
+                                        color = MaterialTheme.colorScheme.onBackground.copy(alpha = 0.7f),
+                                    )
+                                }
+                                UsageBar(
+                                    fraction = app.minutes.toFloat() / maxApp,
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .padding(top = 3.dp),
                                 )
                             }
-                            UsageBar(
-                                fraction = app.minutes.toFloat() / maxApp,
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .padding(top = 3.dp),
-                            )
                         }
+                    } else {
+                        SectionHeader(stringResource(R.string.usage_per_app))
+                        Text(
+                            text = stringResource(R.string.usage_no_sessions),
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = MaterialTheme.colorScheme.onBackground.copy(alpha = 0.5f),
+                        )
                     }
-                } else {
-                    SectionHeader(stringResource(R.string.usage_per_app))
-                    Text(
-                        text = stringResource(R.string.usage_no_sessions),
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.onBackground.copy(alpha = 0.5f),
-                    )
-                }
 
-                // ── Extension justifications ──
-                SectionHeader(stringResource(R.string.usage_justifications_title))
-                Text(
-                    text = stringResource(R.string.usage_justifications_desc),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onBackground.copy(alpha = 0.6f),
-                    modifier = Modifier.padding(bottom = 8.dp),
-                )
-                if (r.justifications.isEmpty()) {
+                    // ── Extension justifications ──
+                    SectionHeader(stringResource(R.string.usage_justifications_title))
                     Text(
-                        text = stringResource(R.string.usage_justifications_empty),
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.onBackground.copy(alpha = 0.5f),
+                        text = stringResource(R.string.usage_justifications_desc),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onBackground.copy(alpha = 0.6f),
+                        modifier = Modifier.padding(bottom = 8.dp),
                     )
-                } else {
-                    r.justifications.forEach { JustificationRow(it) }
-                }
+                    if (r.justifications.isEmpty()) {
+                        Text(
+                            text = stringResource(R.string.usage_justifications_empty),
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = MaterialTheme.colorScheme.onBackground.copy(alpha = 0.5f),
+                        )
+                    } else {
+                        r.justifications.forEach { JustificationRow(it) }
+                    }
 
-                // ── Retention + export ──
-                HorizontalDivider(modifier = Modifier.padding(vertical = 16.dp))
-                SectionHeader(stringResource(R.string.usage_retention_title))
-                Text(
-                    text = stringResource(R.string.usage_retention_desc),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onBackground.copy(alpha = 0.6f),
-                    modifier = Modifier.padding(bottom = 8.dp),
-                )
-                // Pruning is irreversible, so shortening the window asks first
-                // when it would delete rows.
-                var pending by remember { mutableStateOf<Pair<RetentionLevel, Int>?>(null) }
-                OptionRow(
-                    options = RetentionLevel.entries,
-                    selected = retentionLevel,
-                    label = { retentionLabel(it) },
-                    onSelect = { newLevel ->
-                        scope.launch {
-                            val count = if (newLevel < retentionLevel) viewModel.countPrunedBy(newLevel) else 0
-                            if (count == 0) viewModel.setRetentionLevel(newLevel) else pending = newLevel to count
-                        }
-                    },
-                )
-                pending?.let { (level, count) ->
-                    RetentionConfirmDialog(
-                        level = level,
-                        count = count,
-                        onConfirm = {
-                            viewModel.setRetentionLevel(level)
-                            pending = null
+                    // ── Retention + export ──
+                    HorizontalDivider(modifier = Modifier.padding(vertical = 16.dp))
+                    SectionHeader(stringResource(R.string.usage_retention_title))
+                    Text(
+                        text = stringResource(R.string.usage_retention_desc),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onBackground.copy(alpha = 0.6f),
+                        modifier = Modifier.padding(bottom = 8.dp),
+                    )
+                    // Pruning is irreversible, so shortening the window asks first
+                    // when it would delete rows.
+                    var pending by remember { mutableStateOf<Pair<RetentionLevel, Int>?>(null) }
+                    OptionRow(
+                        options = RetentionLevel.entries,
+                        selected = retentionLevel,
+                        label = { retentionLabel(it) },
+                        onSelect = { newLevel ->
+                            scope.launch {
+                                val count = if (newLevel < retentionLevel) viewModel.countPrunedBy(newLevel) else 0
+                                if (count == 0) viewModel.setRetentionLevel(newLevel) else pending = newLevel to count
+                            }
                         },
-                        onDismiss = { pending = null },
+                    )
+                    pending?.let { (level, count) ->
+                        RetentionConfirmDialog(
+                            level = level,
+                            count = count,
+                            onConfirm = {
+                                viewModel.setRetentionLevel(level)
+                                pending = null
+                            },
+                            onDismiss = { pending = null },
+                        )
+                    }
+
+                    FlatButton(
+                        text = stringResource(R.string.usage_export_csv),
+                        onClick = { exportLauncher.launch(CSV_FILE_NAME) },
+                        modifier = Modifier.padding(top = 16.dp),
+                    )
+
+                    HorizontalDivider(modifier = Modifier.padding(vertical = 16.dp))
+                    Text(
+                        text = stringResource(R.string.usage_footnote),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onBackground.copy(alpha = 0.5f),
+                        modifier = Modifier.padding(bottom = 24.dp),
                     )
                 }
 
-                FlatButton(
-                    text = stringResource(R.string.usage_export_csv),
-                    onClick = { exportLauncher.launch(CSV_FILE_NAME) },
-                    modifier = Modifier.padding(top = 16.dp),
-                )
-
-                HorizontalDivider(modifier = Modifier.padding(vertical = 16.dp))
-                Text(
-                    text = stringResource(R.string.usage_footnote),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onBackground.copy(alpha = 0.5f),
-                    modifier = Modifier.padding(bottom = 24.dp),
-                )
+                NoSwipingNotice(swipes, Modifier.align(Alignment.BottomCenter))
             }
         }
     }
 }
 
 private const val CSV_FILE_NAME = "defang_usage.csv"
+private val SWIPE_THRESHOLD = 48.dp
+
+private const val NOTICE_MS = 5_000L
+
+/** Calls [onSwipe] once per sideways swipe. Vertical scrolling is unaffected. */
+private fun Modifier.onSidewaysSwipe(onSwipe: () -> Unit): Modifier = pointerInput(Unit) {
+    var dragged = 0f
+    var told = false
+    detectHorizontalDragGestures(
+        onDragStart = { dragged = 0f; told = false },
+        onHorizontalDrag = { _, delta ->
+            dragged += delta
+            if (!told && abs(dragged) > SWIPE_THRESHOLD.toPx()) {
+                told = true
+                onSwipe()
+            }
+        },
+    )
+}
+
+/**
+ * Feeds teach people to swipe sideways to the next thing. Changing the period
+ * is a choice here, so a swipe changes nothing and this says why. Not a
+ * system toast: those are cut after two lines, rounded and animated.
+ */
+@Composable
+private fun NoSwipingNotice(swipes: Int, modifier: Modifier = Modifier) {
+    var visible by remember { mutableStateOf(false) }
+    LaunchedEffect(swipes) {
+        if (swipes == 0) return@LaunchedEffect
+        visible = true
+        delay(NOTICE_MS)
+        visible = false
+    }
+    if (!visible) return
+    Text(
+        text = stringResource(R.string.usage_no_swiping),
+        style = MaterialTheme.typography.bodyMedium,
+        color = MaterialTheme.colorScheme.onSurface,
+        modifier = modifier
+            .fillMaxWidth()
+            .padding(16.dp)
+            .background(MaterialTheme.colorScheme.surface)
+            .border(1.dp, MaterialTheme.colorScheme.primary)
+            .padding(16.dp)
+            .semantics { liveRegion = LiveRegionMode.Polite },
+    )
+}
 
 /**
  * Pick one of a few, as plain words: the chosen one is underlined in the
