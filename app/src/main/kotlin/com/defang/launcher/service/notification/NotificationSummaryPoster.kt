@@ -9,6 +9,7 @@ import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationManagerCompat
 import com.defang.launcher.R
 import com.defang.launcher.data.repository.AppConfigRepository
+import com.defang.launcher.util.withAppLanguage
 import dagger.hilt.android.qualifiers.ApplicationContext
 import javax.inject.Inject
 import javax.inject.Singleton
@@ -27,10 +28,10 @@ class NotificationSummaryPoster @Inject constructor(
     fun ensureChannel() {
         val channel = NotificationChannel(
             CHANNEL_ID,
-            context.getString(R.string.notif_channel_name),
+            context.withAppLanguage().getString(R.string.notif_channel_name),
             NotificationManager.IMPORTANCE_LOW, // shade only: no sound, no heads-up
         ).apply {
-            description = context.getString(R.string.notif_channel_desc)
+            description = context.withAppLanguage().getString(R.string.notif_channel_desc)
             setShowBadge(false)
             enableVibration(false)
             enableLights(false)
@@ -57,7 +58,7 @@ class NotificationSummaryPoster @Inject constructor(
             )
         }
 
-        val text = context.resources.getQuantityString(R.plurals.notif_pending, count, count)
+        val text = context.withAppLanguage().resources.getQuantityString(R.plurals.notif_pending, count, count)
         val summary = NotificationCompat.Builder(context, CHANNEL_ID)
             .setSmallIcon(R.drawable.ic_stat_defang)
             .setContentTitle(label)

@@ -69,7 +69,7 @@ class TidbitSelector @Inject constructor(
      */
     fun lineForLevel(track: ContentTrack, level: Int): String {
         val arrays = levelArraysFor(track)
-        val variants = context.resources.getStringArray(arrays[level.coerceIn(0, arrays.lastIndex)])
+        val variants = context.withAppLanguage().resources.getStringArray(arrays[level.coerceIn(0, arrays.lastIndex)])
         return if (variants.isEmpty()) "" else variants.random()
     }
 
@@ -93,7 +93,7 @@ class TidbitSelector @Inject constructor(
             PersonalLine.Kind.WEEK -> R.string.personal_week
             PersonalLine.Kind.YEAR -> R.string.personal_year
         }
-        return context.getString(resId, appLabel, line.value)
+        return context.withAppLanguage().getString(resId, appLabel, line.value)
     }
 
     private fun libraryFor(track: ContentTrack): Array<String> {
@@ -102,7 +102,7 @@ class TidbitSelector @Inject constructor(
             ContentTrack.SOCIAL  -> R.array.tidbits_social
             ContentTrack.ADULT   -> R.array.tidbits_adult
         }
-        return context.resources.getStringArray(resId)
+        return context.withAppLanguage().resources.getStringArray(resId)
     }
 
     /** Per-level variant arrays, indexed by addiction level (0 = mildest). */

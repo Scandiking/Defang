@@ -1,5 +1,6 @@
 package com.defang.launcher.ui.settings.usage
 
+import android.content.Context
 import com.defang.launcher.data.local.datastore.PreferencesDataStore
 import com.defang.launcher.data.local.db.entity.SessionEntity
 import com.defang.launcher.data.repository.AppConfigRepository
@@ -25,6 +26,7 @@ import org.junit.Before
 import org.junit.Test
 import java.time.LocalDate
 import java.time.ZoneId
+import java.util.Locale
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class UsageReportViewModelTest {
@@ -46,7 +48,11 @@ class UsageReportViewModelTest {
         coEvery { appConfigRepo.getConfig(any()) } returns null
         every { appConfigRepo.observeAll() } returns flowOf(emptyList())
         sessionRepo = SessionRepository(sessionDao, extensionDao, prefs)
+        val context = mockk<Context> {
+            every { resources.configuration.locales[0] } returns Locale.ENGLISH
+        }
         viewModel = UsageReportViewModel(
+            context,
             sessionRepo, appConfigRepo, prefs, SessionCapResolver(appConfigRepo, prefs),
         )
     }

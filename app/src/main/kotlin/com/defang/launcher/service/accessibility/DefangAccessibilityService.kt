@@ -44,6 +44,7 @@ import com.defang.launcher.util.GrayscaleController
 import com.defang.launcher.util.OfflinePromptSelector
 import com.defang.launcher.util.TidbitSelector
 import com.defang.launcher.util.UsageStatsHelper
+import com.defang.launcher.util.withAppLanguage
 import dagger.hilt.android.AndroidEntryPoint
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -731,7 +732,7 @@ class DefangAccessibilityService : AccessibilityService() {
             val opensToday = getTodayOpenCount.count()
             val personalLine = personalTidbit(pkg, pattern, config.appLabel)
             currentGateOverlay = IntentGateOverlay(
-                context = this@DefangAccessibilityService,
+                context = this@DefangAccessibilityService.withAppLanguage(),
                 contentTrack = contentTrack,
                 tidbitSelector = tidbitSelector,
                 offlinePrompt = offlinePromptSelector.next(),
@@ -984,7 +985,7 @@ class DefangAccessibilityService : AccessibilityService() {
         contentTrack: ContentTrack,
     ) {
         currentTimerOverlay = SessionTimerOverlay(
-            context = this,
+            context = this.withAppLanguage(),
             sessionLimitMs = remainingMs,
             onSessionExpired = {
                 serviceScope.launch {
@@ -1128,7 +1129,7 @@ class DefangAccessibilityService : AccessibilityService() {
         offlinePromptSelector.resetSession()
 
         currentEndCard = EndCardOverlay(
-            context = this,
+            context = this.withAppLanguage(),
             appLabel = config.appLabel,
             sessionDurationMs = durationMs,
             intentDeclared = null,
@@ -1177,7 +1178,7 @@ class DefangAccessibilityService : AccessibilityService() {
         grayscale.enable() // back into the watched app for the extension
 
         currentTimerOverlay = SessionTimerOverlay(
-            context = this,
+            context = this.withAppLanguage(),
             sessionLimitMs = EXTENSION_MS,
             onSessionExpired = {
                 serviceScope.launch {
@@ -1219,7 +1220,7 @@ class DefangAccessibilityService : AccessibilityService() {
         offlinePromptSelector.resetSession()
 
         currentEndCard = EndCardOverlay(
-            context = this,
+            context = this.withAppLanguage(),
             appLabel = config.appLabel,
             sessionDurationMs = durationMs,
             intentDeclared = null,
@@ -1442,7 +1443,7 @@ class DefangAccessibilityService : AccessibilityService() {
         serviceScope.launch {
             currentCooldownOverlay?.cancel()
             currentCooldownOverlay = CooldownOverlay(
-                context = this@DefangAccessibilityService,
+                context = this@DefangAccessibilityService.withAppLanguage(),
                 appLabel = label,
                 cooldownEndsAt = cooldownEndsAt,
                 tidbit = personalTidbit(pkg, pattern, label) ?: tidbitSelector.next(track),
