@@ -155,8 +155,10 @@
     <string name="home_mode_tidbit_desc">Nur der Tagesimpuls</string>
     <string name="home_mode_clock">Uhr und Impuls</string>
     <string name="home_mode_clock_desc">Uhr, Datum und Tagesimpuls</string>
-    <string name="home_mode_search_only">Nur Suche</string>
-    <string name="home_mode_search_only_desc">Leerer Bildschirm. Nach oben wischen, um Apps zu suchen und zu öffnen.</string>
+    <string name="home_mode_search_only">Nur Suche, ohne Liste</string>
+    <string name="home_mode_search_only_desc">Leerer Bildschirm. Zum Suchen nach oben wischen. Apps erscheinen erst beim Tippen, damit dich die Liste nicht verlockt.</string>
+    <string name="home_mode_search_list">Nur Suche, mit Liste</string>
+    <string name="home_mode_search_list_desc">Leerer Bildschirm. Zum Suchen nach oben wischen, darunter die vollständige Appliste.</string>
     <string name="settings_tasks_title">Eigene Aufgaben</string>
     <string name="settings_tasks_desc">Aufgaben, die du hinzufügst, werden auf der Abschlusskarte neben den eingebauten vorgeschlagen</string>
     <string name="tasks_hint">z. B. Pflanzen gießen</string>
@@ -282,10 +284,10 @@
     <string name="usage_export_csv">Als CSV exportieren</string>
     <string name="usage_export_success">Nutzungsdaten exportiert</string>
     <string name="lockdown_title">Über das Installieren von Updates</string>
-    <string name="lockdown_body">Ab September 2026 blockiert Google die Installation von Apps von Entwicklern, die sich nicht bei Google registriert, eine Gebühr gezahlt und einen amtlichen Ausweis abgegeben haben. Defangs Entwickler wird das nicht tun — die Anforderung ist dieselbe Art von Kontrolle, gegen die diese App antritt.\n\nWas das für dich heißt: diese installierte Kopie läuft weiter, unberührt. Künftige Updates brauchen entweder F-Droid oder Googles mehrstufigen „erweiterten Ablauf“ (Entwicklermodus plus 24 Stunden Wartezeit). Dieser Ablauf läuft über Google Play Services, und Google kann ihn jederzeit verschärfen.\n\nMehr unter keepandroidopen.org — im Browser, wenn du dich dafür entscheidest.</string>
+    <string name="lockdown_body">Google verlangt inzwischen, dass App-Entwickler sich bei Google registrieren, eine Gebühr zahlen und einen amtlichen Ausweis vorlegen, bevor ihre Apps installiert werden können. Defangs Entwickler wird das nicht tun — die Anforderung ist dieselbe Art von Kontrolle, gegen die diese App antritt.\n\nAktueller Stand (Oktober 2026): Seit dem 30. September wird das in Brasilien, Indonesien, Singapur und Thailand durchgesetzt, und nur für Apps aus sieben teilnehmenden Stores (Google Play, Galaxy Store, Xiaomi, OPPO, vivo, HONOR und Palm). Direkte APK-Installationen, F-Droid und ADB sind noch nicht betroffen. Google plant die weltweite Einführung für 2027, ohne festes Datum.\n\nWas das für dich heißt: Diese installierte Kopie läuft unverändert weiter. Updates über F-Droid oder eine direkte APK funktionieren vorerst wie bisher. Sobald die weltweite Einführung dich erreicht, brauchst du für Updates Googles „erweiterten Ablauf“: Entwickleroptionen einschalten, neu starten, einmalig 24 Stunden warten und dann nicht verifizierte Apps für 7 Tage oder unbegrenzt erlauben. Dieser Ablauf läuft über Google Play Services, und Google kann ihn jederzeit ändern.\n\nMehr unter keepandroidopen.org — im Browser, wenn du dich dafür entscheidest.</string>
     <string name="lockdown_dismiss">Verstanden</string>
-    <string name="settings_lockdown">Googles Installationssperre</string>
-    <string name="settings_lockdown_desc">Was September 2026 für Updates dieser App bedeutet</string>
+    <string name="settings_lockdown">Keep Android Open</string>
+    <string name="settings_lockdown_desc">Googles Entwicklerverifizierung — was sie für Updates bedeutet</string>
     <string name="settings_translate">Hilf, Defang zu übersetzen</string>
     <string name="translate_body">Defang wird von Freiwilligen auf Weblate übersetzt — kein Git und kein Programmieren nötig. Wähle eine Sprache oder füge eine neue hinzu:\n\nhosted.weblate.org/engage/defang\n\nÖffne es im Browser, wenn du dich dafür entscheidest. Die Awareness-Texte sind das Herz der App; eine Übersetzung, die ihre Direktheit behält, zählt mehr als eine schnelle.</string>
     <string name="settings_home_usage">Heutige Nutzung auf dem Startbildschirm</string>
