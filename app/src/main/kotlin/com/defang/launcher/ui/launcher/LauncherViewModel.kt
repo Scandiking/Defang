@@ -1,5 +1,6 @@
 package com.defang.launcher.ui.launcher
 
+import com.defang.launcher.R
 import com.defang.launcher.domain.usecase.SessionCapResolver
 import android.content.Context
 import android.content.Intent
@@ -21,6 +22,7 @@ import com.defang.launcher.domain.model.AppTier
 import com.defang.launcher.domain.model.ContentTrack
 import com.defang.launcher.domain.model.HomeScreenMode
 import com.defang.launcher.util.TidbitSelector
+import com.defang.launcher.util.withAppLanguage
 import dagger.hilt.android.lifecycle.HiltViewModel
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -297,7 +299,7 @@ class LauncherViewModel @Inject constructor(
                 pm.getInstallerPackageName(packageName)
             }
             when (installer) {
-                null -> "Preinstalled or sideloaded"
+                null -> context.withAppLanguage().getString(R.string.install_source_unknown)
                 "com.android.vending" -> "Play Store"
                 "org.fdroid.fdroid" -> "F-Droid"
                 "com.aurora.store" -> "Aurora Store"
