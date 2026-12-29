@@ -10,7 +10,6 @@ import androidx.activity.compose.setContent
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.detectHorizontalDragGestures
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
@@ -19,8 +18,10 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -34,6 +35,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.onSizeChanged
@@ -51,6 +53,7 @@ import androidx.lifecycle.lifecycleScope
 import com.defang.launcher.R
 import com.defang.launcher.data.local.datastore.PreferencesDataStore
 import com.defang.launcher.ui.theme.DefangTheme
+import com.defang.launcher.ui.theme.DestructiveRedDark
 import com.google.zxing.ResultPoint
 import com.journeyapps.barcodescanner.BarcodeCallback
 import com.journeyapps.barcodescanner.BarcodeResult
@@ -284,21 +287,27 @@ private fun ScanScreen(
     onSlideComplete: () -> Unit,
     onBack: () -> Unit,
 ) {
-    Box(
+    // Camera above, text below on plain black: readable whatever the camera
+    // points at, and the text never covers the frame the code goes in. Fixed
+    // shares: resizing the camera when the text changes misplaces its frame.
+    Column(
         modifier = Modifier
             .fillMaxSize()
             .background(Color.Black),
     ) {
-        if (hasCameraPermission) {
-            CameraPreview(barcodeCallback = barcodeCallback, onViewCreated = onViewCreated)
+        Box(modifier = Modifier.weight(0.45f).fillMaxWidth().clipToBounds()) {
+            if (hasCameraPermission) {
+                CameraPreview(barcodeCallback = barcodeCallback, onViewCreated = onViewCreated)
+            }
         }
 
         Column(
             modifier = Modifier
-                .fillMaxSize()
-                .padding(32.dp),
+                .weight(0.55f)
+                .fillMaxWidth()
+                .verticalScroll(rememberScrollState())
+                .padding(horizontal = 32.dp, vertical = 24.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.Bottom,
         ) {
             val isError = wrongCode || badCode || noCamera
 
@@ -322,8 +331,9 @@ private fun ScanScreen(
                     else -> stringResource(R.string.qr_scan_hint)
                 },
                 style = MaterialTheme.typography.bodyLarge,
+                // This screen is dark in light mode too, so not colorScheme.error
                 color = if (isError)
-                    MaterialTheme.colorScheme.error
+                    DestructiveRedDark
                 else
                     Color.White.copy(alpha = 0.8f),
                 textAlign = TextAlign.Center,
