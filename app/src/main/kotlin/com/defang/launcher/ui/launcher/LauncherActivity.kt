@@ -33,6 +33,7 @@ import com.defang.launcher.data.local.datastore.PreferencesDataStore
 import com.defang.launcher.domain.model.HomeScreenMode
 import com.defang.launcher.ui.onboarding.OnboardingActivity
 import com.defang.launcher.ui.settings.SettingsActivity
+import com.defang.launcher.ui.theme.DefangAlertDialog
 import com.defang.launcher.ui.theme.DefangTheme
 import com.defang.launcher.util.AccessibilityServiceHelper
 import com.defang.launcher.util.GatePermissionPolicy
@@ -91,7 +92,7 @@ class LauncherActivity : ComponentActivity() {
                     ) {
                         value = viewModel.installSourceLabel(candidate.packageName)
                     }
-                    androidx.compose.material3.AlertDialog(
+                    DefangAlertDialog(
                         onDismissRequest = { viewModel.dismissRenamePrompt(candidate.packageName) },
                         title = {
                             androidx.compose.material3.Text(
@@ -114,8 +115,7 @@ class LauncherActivity : ComponentActivity() {
                                             candidate.packageName,
                                         ),
                                         style = androidx.compose.material3.MaterialTheme.typography.bodySmall,
-                                        color = androidx.compose.material3.MaterialTheme.colorScheme.onBackground
-                                            .copy(alpha = 0.6f),
+                                        color = androidx.compose.material3.MaterialTheme.colorScheme.onSurfaceVariant,
                                     )
                                 }
                                 androidx.compose.foundation.layout.Spacer(
@@ -153,7 +153,7 @@ class LauncherActivity : ComponentActivity() {
                 }
 
                 if (state.showLockdownWarning) {
-                    androidx.compose.material3.AlertDialog(
+                    DefangAlertDialog(
                         onDismissRequest = { viewModel.dismissLockdownWarning() },
                         title = {
                             androidx.compose.material3.Text(

@@ -24,7 +24,6 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.outlined.Delete
 import androidx.compose.material.icons.outlined.Info
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
@@ -57,6 +56,7 @@ import com.defang.launcher.service.nfc.NfcUnlock
 import com.defang.launcher.service.nfc.NfcUnlockActivity
 import com.defang.launcher.service.qr.QrUnlock
 import com.defang.launcher.service.qr.QrUnlockActivity
+import com.defang.launcher.ui.theme.DefangAlertDialog
 import com.defang.launcher.util.MathProblemGenerator
 import kotlin.math.roundToInt
 import com.defang.launcher.ui.onboarding.OnboardingActivity
@@ -450,7 +450,7 @@ private fun SettingsMenuScreen(
     }
 
     if (showAdaptiveConfirm) {
-        AlertDialog(
+        DefangAlertDialog(
             onDismissRequest = { showAdaptiveConfirm = false },
             title = { Text(stringResource(R.string.settings_adaptive_confirm_title)) },
             text = { Text(stringResource(R.string.settings_adaptive_confirm_body)) },
@@ -469,7 +469,7 @@ private fun SettingsMenuScreen(
     }
 
     if (showHomeModeDialog) {
-        AlertDialog(
+        DefangAlertDialog(
             onDismissRequest = { showHomeModeDialog = false },
             title = { Text(stringResource(R.string.settings_home_mode)) },
             text = {
@@ -498,7 +498,7 @@ private fun SettingsMenuScreen(
                                 Text(
                                     desc,
                                     style = MaterialTheme.typography.bodySmall,
-                                    color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f),
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
                                 )
                             }
                         }
@@ -514,7 +514,7 @@ private fun SettingsMenuScreen(
     }
 
     whyDialog?.let { (title, body) ->
-        AlertDialog(
+        DefangAlertDialog(
             onDismissRequest = { whyDialog = null },
             title = { Text(title) },
             text = { Text(body, modifier = Modifier.verticalScroll(rememberScrollState())) },
@@ -736,7 +736,7 @@ private fun SettingsMenuScreen(
                     Text(
                         text = stringResource(R.string.settings_qr_math_combo_note),
                         style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onBackground.copy(alpha = 0.6f),
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
                         modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp),
                     )
                 }
@@ -781,7 +781,7 @@ private fun SettingsMenuScreen(
                     Text(
                         text = stringResource(R.string.settings_math_combo_note),
                         style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onBackground.copy(alpha = 0.6f),
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
                         modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp),
                     )
                 }
@@ -1099,7 +1099,7 @@ private fun TimingSettingsScreen(
             Text(
                 text = stringResource(R.string.settings_timing_scope),
                 style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onBackground.copy(alpha = 0.6f),
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
                 modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 12.dp),
             )
 
@@ -1162,7 +1162,7 @@ private fun AppDrawerSettingsScreen(
             Text(
                 text = stringResource(R.string.settings_appdrawer_scope),
                 style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onBackground.copy(alpha = 0.6f),
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
                 modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 12.dp),
             )
 
@@ -1243,7 +1243,7 @@ private fun CustomTasksScreen(
             Text(
                 text = stringResource(R.string.settings_tasks_desc),
                 style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onBackground.copy(alpha = 0.6f),
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
                 modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 12.dp),
             )
 
@@ -1276,7 +1276,7 @@ private fun CustomTasksScreen(
                 Text(
                     text = stringResource(R.string.tasks_empty),
                     style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onBackground.copy(alpha = 0.5f),
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
                     modifier = Modifier.padding(16.dp),
                 )
             } else {
@@ -1398,7 +1398,7 @@ private fun SwipeAppPickerDialog(
     val apps by produceState(initialValue = emptyList<Pair<String, String>>()) {
         value = loadApps()
     }
-    AlertDialog(
+    DefangAlertDialog(
         onDismissRequest = onDismiss,
         title = { Text(title) },
         text = {

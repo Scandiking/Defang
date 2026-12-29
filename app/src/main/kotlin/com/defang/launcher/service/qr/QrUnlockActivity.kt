@@ -432,7 +432,7 @@ private fun SlideToOpen(onComplete: () -> Unit) {
         Text(
             text = stringResource(R.string.qr_slide_label),
             style = MaterialTheme.typography.bodyLarge,
-            color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.7f),
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
             modifier = Modifier.fillMaxWidth(),
             textAlign = TextAlign.Center,
         )

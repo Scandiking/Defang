@@ -57,7 +57,7 @@ fun WorkProfileSettingsScreen(
             Text(
                 text = stringResource(R.string.settings_workprofile_screen_desc),
                 style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onBackground.copy(alpha = 0.6f),
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
                 modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 16.dp),
             )
 

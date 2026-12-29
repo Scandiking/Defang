@@ -21,7 +21,6 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -60,6 +59,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.defang.launcher.R
 import com.defang.launcher.data.local.db.entity.AppFolderEntity
+import com.defang.launcher.ui.theme.DefangAlertDialog
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
@@ -342,7 +342,7 @@ fun LauncherScreen(
                     Text(
                         text = openFolder.name,
                         style = MaterialTheme.typography.labelLarge,
-                        color = MaterialTheme.colorScheme.onBackground.copy(alpha = 0.5f),
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
                         modifier = Modifier
                             .fillMaxWidth()
                             .clickable { openFolderId = null }
@@ -464,7 +464,7 @@ private fun FolderRow(
                 Text(
                     text = stringResource(R.string.folder_indicator),
                     style = MaterialTheme.typography.bodyLarge,
-                    color = MaterialTheme.colorScheme.onBackground.copy(alpha = 0.5f),
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
                     modifier = Modifier.padding(start = 8.dp),
                 )
             }
@@ -502,7 +502,7 @@ private fun FolderRow(
     }
     if (renameDialogOpen) {
         var text by remember { mutableStateOf(folder.name) }
-        AlertDialog(
+        DefangAlertDialog(
             onDismissRequest = { renameDialogOpen = false },
             title = { Text(stringResource(R.string.folder_rename_title)) },
             text = {
@@ -538,7 +538,7 @@ private fun FolderPickerDialog(
     onDismiss: () -> Unit,
 ) {
     var newName by remember { mutableStateOf("") }
-    AlertDialog(
+    DefangAlertDialog(
         onDismissRequest = onDismiss,
         title = { Text(stringResource(R.string.folder_picker_title)) },
         text = {
@@ -638,7 +638,7 @@ private fun LetterRail(
                 color = if (letter == activeLetter)
                     MaterialTheme.colorScheme.primary
                 else
-                    MaterialTheme.colorScheme.onBackground.copy(alpha = 0.4f),
+                    MaterialTheme.colorScheme.onSurfaceVariant,
                 modifier = Modifier.padding(
                     horizontal = (8 * scale).dp,
                     vertical = (1 * scale).dp,
@@ -765,7 +765,7 @@ fun RenameDialog(
     val installSource by produceState(initialValue = "", packageName) {
         value = getInstallSource(packageName)
     }
-    AlertDialog(
+    DefangAlertDialog(
         onDismissRequest = onDismiss,
         title = { Text(stringResource(R.string.rename_dialog_title)) },
         text = {
@@ -777,7 +777,7 @@ fun RenameDialog(
                         stringResource(R.string.rename_dialog_source, installSource, packageName)
                     },
                     style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onBackground.copy(alpha = 0.6f),
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
                 Spacer(modifier = Modifier.height(12.dp))
                 OutlinedTextField(

@@ -134,7 +134,7 @@ class IntentGateOverlay(
         // Countdown — dim; the app opens only after this elapses.
         tvCountdown = TextView(context).apply {
             textSize = 13f
-            setTextColor(Color.rgb(96, 96, 96))
+            setTextColor(Color.rgb(138, 138, 138))
             gravity = Gravity.CENTER
             setPadding(0, 0, 0, (16 * density).toInt())
         }
@@ -151,7 +151,7 @@ class IntentGateOverlay(
                     com.defang.launcher.R.string.gate_adaptive_note, adaptiveBonusSeconds
                 )
                 textSize = 12f
-                setTextColor(Color.rgb(120, 90, 90))
+                setTextColor(Color.rgb(160, 125, 125))
                 gravity = Gravity.CENTER
                 setPadding(0, 0, 0, (16 * density).toInt())
             }

@@ -26,7 +26,6 @@ import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
@@ -65,6 +64,7 @@ import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.defang.launcher.R
 import com.defang.launcher.domain.model.RetentionLevel
+import com.defang.launcher.ui.theme.DefangAlertDialog
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import java.text.SimpleDateFormat
@@ -212,7 +212,7 @@ fun UsageReportScreen(
                         Text(
                             text = stringResource(R.string.usage_no_sessions),
                             style = MaterialTheme.typography.bodyMedium,
-                            color = MaterialTheme.colorScheme.onBackground.copy(alpha = 0.5f),
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
                     }
 
@@ -221,14 +221,14 @@ fun UsageReportScreen(
                     Text(
                         text = stringResource(R.string.usage_justifications_desc),
                         style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onBackground.copy(alpha = 0.6f),
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
                         modifier = Modifier.padding(bottom = 8.dp),
                     )
                     if (r.justifications.isEmpty()) {
                         Text(
                             text = stringResource(R.string.usage_justifications_empty),
                             style = MaterialTheme.typography.bodyMedium,
-                            color = MaterialTheme.colorScheme.onBackground.copy(alpha = 0.5f),
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
                     } else {
                         r.justifications.forEach { JustificationRow(it) }
@@ -240,7 +240,7 @@ fun UsageReportScreen(
                     Text(
                         text = stringResource(R.string.usage_retention_desc),
                         style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onBackground.copy(alpha = 0.6f),
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
                         modifier = Modifier.padding(bottom = 8.dp),
                     )
                     // Pruning is irreversible, so shortening the window asks first
@@ -279,7 +279,7 @@ fun UsageReportScreen(
                     Text(
                         text = stringResource(R.string.usage_footnote),
                         style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onBackground.copy(alpha = 0.5f),
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
                         modifier = Modifier.padding(bottom = 24.dp),
                     )
                 }
@@ -404,7 +404,7 @@ private fun SubtleText(text: String) {
     Text(
         text = text,
         style = MaterialTheme.typography.bodySmall,
-        color = MaterialTheme.colorScheme.onBackground.copy(alpha = 0.6f),
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
     )
 }
 
@@ -433,7 +433,7 @@ private fun JustificationRow(justification: UsageReportViewModel.Justification) 
         Text(
             text = "${justification.label} · $time",
             style = MaterialTheme.typography.bodySmall,
-            color = MaterialTheme.colorScheme.onBackground.copy(alpha = 0.6f),
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
     }
 }
@@ -465,7 +465,7 @@ private fun RetentionConfirmDialog(
         }
         pluralStringResource(R.plurals.usage_retention_confirm_body, count, count, date)
     }
-    AlertDialog(
+    DefangAlertDialog(
         onDismissRequest = onDismiss,
         title = { Text(stringResource(R.string.usage_retention_confirm_title)) },
         text = { Text(body) },
