@@ -24,7 +24,6 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.outlined.Delete
 import androidx.compose.material.icons.outlined.Info
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
@@ -57,6 +56,7 @@ import com.defang.launcher.service.nfc.NfcUnlock
 import com.defang.launcher.service.nfc.NfcUnlockActivity
 import com.defang.launcher.service.qr.QrUnlock
 import com.defang.launcher.service.qr.QrUnlockActivity
+import com.defang.launcher.ui.theme.DefangAlertDialog
 import com.defang.launcher.util.MathProblemGenerator
 import kotlin.math.roundToInt
 import com.defang.launcher.ui.onboarding.OnboardingActivity
@@ -450,7 +450,7 @@ private fun SettingsMenuScreen(
     }
 
     if (showAdaptiveConfirm) {
-        AlertDialog(
+        DefangAlertDialog(
             onDismissRequest = { showAdaptiveConfirm = false },
             title = { Text(stringResource(R.string.settings_adaptive_confirm_title)) },
             text = { Text(stringResource(R.string.settings_adaptive_confirm_body)) },
@@ -469,7 +469,7 @@ private fun SettingsMenuScreen(
     }
 
     if (showHomeModeDialog) {
-        AlertDialog(
+        DefangAlertDialog(
             onDismissRequest = { showHomeModeDialog = false },
             title = { Text(stringResource(R.string.settings_home_mode)) },
             text = {
@@ -514,7 +514,7 @@ private fun SettingsMenuScreen(
     }
 
     whyDialog?.let { (title, body) ->
-        AlertDialog(
+        DefangAlertDialog(
             onDismissRequest = { whyDialog = null },
             title = { Text(title) },
             text = { Text(body, modifier = Modifier.verticalScroll(rememberScrollState())) },
@@ -1398,7 +1398,7 @@ private fun SwipeAppPickerDialog(
     val apps by produceState(initialValue = emptyList<Pair<String, String>>()) {
         value = loadApps()
     }
-    AlertDialog(
+    DefangAlertDialog(
         onDismissRequest = onDismiss,
         title = { Text(title) },
         text = {

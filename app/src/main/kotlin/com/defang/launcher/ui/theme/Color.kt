@@ -20,7 +20,11 @@ val SubtleTextLight = Color(0xFF606060)
 // Accent — used sparingly for countdowns and timers only.
 // Warm but not red (red = cue; we don't want to be a cue).
 val Accent = Color(0xFFB07D4A)
+// Darker for light mode, where Accent as text is only 3.3:1 on the background.
+val AccentLight = Color(0xFF8F5F30)
 val AccentDisabled = Color(0xFF4A3820)
 
 val DestructiveRed = Color(0xFFB04040)
+// Lighter for dark mode, where DestructiveRed as text is only 3.2:1 on a surface.
+val DestructiveRedDark = Color(0xFFD06A6A)
 val SuccessGreen = Color(0xFF4A8C5A)
