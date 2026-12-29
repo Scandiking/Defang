@@ -340,13 +340,15 @@
     <!-- Usage report -->
     <string name="usage_report_title">Usage report</string>
     <string name="usage_report_desc">Time in watched apps, over days or months — evidence, not guilt</string>
-    <string name="usage_this_week">This period</string>
-    <string name="usage_per_day">Trend</string>
+    <string name="usage_by_day">Per day</string>
+    <string name="usage_by_week">Per week</string>
+    <string name="usage_by_month">Per month</string>
+    <string name="usage_history_from">Your history starts %1$s.</string>
+    <string name="usage_tracking_off">Usage history is off. Nothing new is recorded.</string>
     <string name="usage_per_app">Per app</string>
     <string name="usage_app_line">%1$s · %2$d sessions</string>
-    <string name="usage_total_label">Total</string>
     <string name="usage_no_sessions">No watched-app sessions in this period.</string>
-    <string name="usage_no_prev_week">No data for the period before.</string>
+    <string name="usage_no_prev_week">Not enough history to compare with the period before.</string>
     <string name="usage_down_vs_prev">Down %1$d%% from the previous period.</string>
     <string name="usage_up_vs_prev">Up %1$d%% from the previous period.</string>
     <string name="usage_hours_minutes">%1$d hours and %2$d minutes</string>
@@ -354,7 +356,7 @@
     <string name="usage_axis_minutes">%1$s m</string>
     <string name="usage_axis_hours">%1$s h</string>
     <string name="usage_chart_value">%1$s: %2$s</string>
-    <string name="usage_chart_hint">Tap a bar or point to see its exact value.</string>
+    <string name="usage_chart_hint">Tap a bar to see its exact value.</string>
     <string name="usage_footnote">Measured from Defang\'s own session log — gated sessions only. All data stays on this device.</string>
     <string name="usage_period_opens">%1$d opens this period</string>
 
@@ -362,17 +364,16 @@
     <string name="usage_range_3mo">3 months</string>
     <string name="usage_range_6mo">6 months</string>
     <string name="usage_range_12mo">12 months</string>
+    <!-- Shown when someone swipes sideways on the usage report -->
+    <string name="usage_no_swiping">No. Push the button. Swiping is the social media manipulation in question.</string>
 
-    <string name="usage_chart_line">Line</string>
-    <string name="usage_chart_bar">Bar</string>
-    <string name="usage_chart_smoothing">Smooth trend</string>
 
     <string name="usage_justifications_title">Extension justifications</string>
     <string name="usage_justifications_desc">What you said when you asked for more time — review whether it held up.</string>
     <string name="usage_justifications_empty">No extensions used in this period.</string>
 
     <string name="usage_retention_title">Keep usage history</string>
-    <string name="usage_retention_desc">How long Defang keeps your session log. Controls both the trend view above and what an export includes.</string>
+    <string name="usage_retention_desc">How long Defang keeps your session log. Controls both the report above and what an export includes.</string>
     <string name="usage_retention_dont_track">Don\'t track</string>
     <string name="usage_retention_indefinite">Indefinitely</string>
     <string name="usage_retention_confirm_title">Delete usage history?</string>

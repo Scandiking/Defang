@@ -1,41 +1,48 @@
 package com.defang.launcher.ui.settings.usage
 
-import android.content.Context
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.defang.launcher.data.local.datastore.PreferencesDataStore
 import com.defang.launcher.data.local.db.entity.SessionEntity
 import com.defang.launcher.data.repository.AppConfigRepository
-import com.defang.launcher.data.repository.ExtensionJustification
 import com.defang.launcher.data.repository.SessionRepository
 import com.defang.launcher.domain.model.RetentionLevel
-import com.defang.launcher.util.appLocale
 import dagger.hilt.android.lifecycle.HiltViewModel
-import dagger.hilt.android.qualifiers.ApplicationContext
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
+import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneId
-import java.time.format.TextStyle
 import com.defang.launcher.domain.model.SessionDuration
 import com.defang.launcher.domain.usecase.SessionCapResolver
 import javax.inject.Inject
 
-enum class ChartType { LINE, BAR }
-
-/** Time window for the trend view. [days] drives the query cutoff;
- *  [bucket] controls how the series is re-grouped for readability. */
-enum class ReportRange(val days: Long, val bucket: Bucket) {
+/**
+ * Time window for the report: [count] whole buckets, the last one containing
+ * today. Totals and chart cover the same days because both are built from
+ * the buckets. Months are calendar months, so the first one is never cut.
+ */
+enum class ReportRange(val count: Long, val bucket: Bucket) {
     LAST_7_DAYS(7, Bucket.DAY),
-    LAST_3_MONTHS(90, Bucket.WEEK),
-    LAST_6_MONTHS(180, Bucket.MONTH),
-    LAST_12_MONTHS(365, Bucket.MONTH),
+    LAST_3_MONTHS(13, Bucket.WEEK),
+    LAST_6_MONTHS(6, Bucket.MONTH),
+    LAST_12_MONTHS(12, Bucket.MONTH),
 }
 
-enum class Bucket { DAY, WEEK, MONTH }
+enum class Bucket {
+    DAY, WEEK, MONTH;
+
+    /** The day [n] buckets after [from]. */
+    fun advance(from: LocalDate, n: Long): LocalDate = when (this) {
+        DAY -> from.plusDays(n)
+        WEEK -> from.plusWeeks(n)
+        MONTH -> from.plusMonths(n)
+    }
+}
 
 /**
  * Aggregates the session log into the usage trend report (PRD goal 5:
@@ -45,7 +52,6 @@ enum class Bucket { DAY, WEEK, MONTH }
  */
 @HiltViewModel
 class UsageReportViewModel @Inject constructor(
-    @ApplicationContext private val context: Context,
     private val sessionRepo: SessionRepository,
     private val appConfigRepo: AppConfigRepository,
     private val prefs: PreferencesDataStore,
@@ -59,58 +65,49 @@ class UsageReportViewModel @Inject constructor(
         val sessionCount: Int,
     )
 
-    /** One point in the trend series — a day, week, or month depending on
-     *  [ReportRange.bucket]. */
+    /** One bar in the chart: a day, week or month, see [ReportRange.bucket]. */
     data class UsagePoint(
         val bucketStart: LocalDate,
-        val label: String,
         val minutes: Long,
         val opens: Int,
     )
 
+    /** A gate-extension reason with the app's display name. */
+    data class Justification(val label: String, val reason: String, val timestamp: Long)
+
     data class Report(
         val range: ReportRange,
+        val firstDay: LocalDate,
+        val lastDay: LocalDate,
+        /** Day of the oldest logged session, or null with an empty log. */
+        val historyStart: LocalDate?,
         val totalMinutes: Long,
-        val totalMinutesPrevPeriod: Long,
+        /** Same stretch one period earlier, or null when the log doesn't reach
+         *  back that far: comparing with a half-empty period would mislead. */
+        val totalMinutesPrevPeriod: Long?,
         val totalOpens: Int,
         val perApp: List<AppUsage>,       // sorted by minutes desc
         val series: List<UsagePoint>,     // oldest → most recent
+        val justifications: List<Justification>, // most recent first
     )
 
-    private val _range = MutableStateFlow(ReportRange.LAST_7_DAYS)
-    val range: StateFlow<ReportRange> = _range
-
-    private val _chartType = MutableStateFlow(ChartType.LINE)
-    val chartType: StateFlow<ChartType> = _chartType
-
-    private val _smoothingEnabled = MutableStateFlow(false)
-    val smoothingEnabled: StateFlow<Boolean> = _smoothingEnabled
+    private var range = ReportRange.LAST_7_DAYS
+    private var reloadJob: Job? = null
 
     private val _report = MutableStateFlow<Report?>(null)
     val report: StateFlow<Report?> = _report
-
-    private val _justifications = MutableStateFlow<List<ExtensionJustification>>(emptyList())
-    val justifications: StateFlow<List<ExtensionJustification>> = _justifications
 
     val retentionLevel: StateFlow<RetentionLevel> = prefs.retentionLevel.stateIn(
         viewModelScope, SharingStarted.Eagerly, RetentionLevel.INDEFINITE
     )
 
     init {
-        viewModelScope.launch { reload() }
+        reload()
     }
 
     fun setRange(newRange: ReportRange) {
-        _range.value = newRange
-        viewModelScope.launch { reload() }
-    }
-
-    fun setChartType(type: ChartType) {
-        _chartType.value = type
-    }
-
-    fun setSmoothingEnabled(enabled: Boolean) {
-        _smoothingEnabled.value = enabled
+        range = newRange
+        reload()
     }
 
     fun setRetentionLevel(level: RetentionLevel) {
@@ -126,26 +123,39 @@ class UsageReportViewModel @Inject constructor(
 
     suspend fun exportCsv(): String = sessionRepo.exportCsv(capResolver.load())
 
-    private suspend fun reload() {
-        _report.value = buildReport(_range.value)
-        _justifications.value =
-            sessionRepo.getExtensionJustificationsSince(periodStart(_range.value, offsetPeriods = 0))
+    private fun reload() {
+        // Only the latest choice counts if ranges are tapped in quick succession
+        reloadJob?.cancel()
+        reloadJob = viewModelScope.launch { _report.value = buildReport(range) }
     }
 
-    /** Start of the period [offsetPeriods] ranges back (0 = current period),
-     *  inclusive of today — e.g. for a 7-day range, offset 0 starts 6 days
-     *  ago, offset 1 starts 13 days ago. */
-    internal fun periodStart(range: ReportRange, offsetPeriods: Int, zone: ZoneId = ZoneId.systemDefault()): Long {
-        val today = LocalDate.now(zone)
-        return today.minusDays(range.days - 1 + range.days * offsetPeriods)
-            .atStartOfDay(zone).toInstant().toEpochMilli()
+    /** First day of the period [offsetPeriods] ranges back (0 = current). */
+    internal fun periodStart(range: ReportRange, offsetPeriods: Long, today: LocalDate): LocalDate =
+        when (range.bucket) {
+            Bucket.DAY -> today.plusDays(1).minusDays(range.count * (offsetPeriods + 1))
+            Bucket.WEEK -> today.plusDays(1).minusWeeks(range.count * (offsetPeriods + 1))
+            Bucket.MONTH -> today.withDayOfMonth(1).minusMonths(range.count * (offsetPeriods + 1) - 1)
+        }
+
+    /** The day after the previous period ends. This month is only partly over,
+     *  so its counterpart is cut at the same point to compare like with like. */
+    internal fun prevPeriodEnd(range: ReportRange, today: LocalDate): LocalDate = when (range.bucket) {
+        Bucket.MONTH -> today.plusDays(1).minusMonths(range.count)
+        else -> periodStart(range, offsetPeriods = 0, today)
     }
 
-    internal suspend fun buildReport(range: ReportRange): Report {
+    internal suspend fun buildReport(
+        range: ReportRange,
+        today: LocalDate = LocalDate.now(),
+    ): Report {
         val zone = ZoneId.systemDefault()
-        val today = LocalDate.now(zone)
-        val periodStart = periodStart(range, offsetPeriods = 0, zone)
-        val prevPeriodStart = periodStart(range, offsetPeriods = 1, zone)
+        val firstDay = periodStart(range, offsetPeriods = 0, today)
+        val prevFirstDay = periodStart(range, offsetPeriods = 1, today)
+        val periodStart = firstDay.startMillis(zone)
+        val prevPeriodStart = prevFirstDay.startMillis(zone)
+        val prevPeriodEnd = prevPeriodEnd(range, today).startMillis(zone)
+        val historyStart = sessionRepo.getFirstStartTime()
+            ?.let { Instant.ofEpochMilli(it).atZone(zone).toLocalDate() }
         val now = System.currentTimeMillis()
 
         // Counted time per row: open rows run to now, stale never-closed rows
@@ -161,7 +171,7 @@ class UsageReportViewModel @Inject constructor(
             }
 
         val current = sessions.filter { it.startTime >= periodStart }
-        val previous = sessions.filter { it.startTime < periodStart }
+        val previous = sessions.filter { it.startTime < prevPeriodEnd }
 
         val perApp = current
             .groupBy { it.packageName }
@@ -179,11 +189,17 @@ class UsageReportViewModel @Inject constructor(
 
         return Report(
             range = range,
+            firstDay = firstDay,
+            lastDay = today,
+            historyStart = historyStart,
             totalMinutes = current.sumOf { it.durationMs() } / 60_000,
-            totalMinutesPrevPeriod = previous.sumOf { it.durationMs() } / 60_000,
+            totalMinutesPrevPeriod = (previous.sumOf { it.durationMs() } / 60_000)
+                .takeIf { historyStart != null && historyStart <= prevFirstDay },
             totalOpens = current.size,
             perApp = perApp,
             series = series,
+            justifications = sessionRepo.getExtensionJustificationsSince(periodStart)
+                .map { Justification(labelFor(it.packageName), it.reason, it.timestamp) },
         )
     }
 
@@ -192,58 +208,27 @@ class UsageReportViewModel @Inject constructor(
         today: LocalDate,
         range: ReportRange,
         zone: ZoneId,
-    ): List<UsagePoint> = when (range.bucket) {
-        Bucket.DAY -> (range.days - 1 downTo 0).map { daysAgo ->
-            val day = today.minusDays(daysAgo)
-            dayBucket(sessions, day, day.plusDays(1), zone) {
-                day.dayOfWeek.getDisplayName(TextStyle.SHORT, context.appLocale())
-            }
-        }
-
-        Bucket.WEEK -> {
-            val weeks = (range.days / 7).toInt()
-            (weeks - 1 downTo 0).map { weeksAgo ->
-                val weekStart = today.minusWeeks(weeksAgo.toLong()).minusDays(6)
-                val weekEnd = weekStart.plusDays(7)
-                dayBucket(sessions, weekStart, weekEnd, zone) {
-                    "${weekStart.monthValue}/${weekStart.dayOfMonth}"
-                }
-            }
-        }
-
-        Bucket.MONTH -> {
-            val months = (range.days / 30).toInt()
-            (months - 1 downTo 0).map { monthsAgo ->
-                val monthAnchor = today.minusMonths(monthsAgo.toLong())
-                val monthStart = monthAnchor.withDayOfMonth(1)
-                val monthEnd = monthStart.plusMonths(1)
-                dayBucket(sessions, monthStart, monthEnd, zone) {
-                    monthStart.month.getDisplayName(TextStyle.SHORT, context.appLocale())
-                }
-            }
+    ): List<UsagePoint> {
+        val first = periodStart(range, offsetPeriods = 0, today)
+        return (0 until range.count).map { i ->
+            val start = range.bucket.advance(first, i)
+            val startMs = start.startMillis(zone)
+            val endMs = range.bucket.advance(first, i + 1).startMillis(zone)
+            val inBucket = sessions.filter { it.startTime in startMs until endMs }
+            UsagePoint(
+                bucketStart = start,
+                minutes = inBucket.sumOf { it.durationMs() } / 60_000,
+                opens = inBucket.size,
+            )
         }
     }
 
-    private inline fun dayBucket(
-        sessions: List<SessionEntity>,
-        start: LocalDate,
-        endExclusive: LocalDate,
-        zone: ZoneId,
-        label: () -> String,
-    ): UsagePoint {
-        val startMs = start.atStartOfDay(zone).toInstant().toEpochMilli()
-        val endMs = endExclusive.atStartOfDay(zone).toInstant().toEpochMilli()
-        val inBucket = sessions.filter { it.startTime in startMs until endMs }
-        return UsagePoint(
-            bucketStart = start,
-            label = label(),
-            minutes = inBucket.sumOf { it.durationMs() } / 60_000,
-            opens = inBucket.size,
-        )
-    }
+    private fun LocalDate.startMillis(zone: ZoneId): Long =
+        atStartOfDay(zone).toInstant().toEpochMilli()
 
+    // Uninstalled apps have no name left: com.instagram.android → instagram
     private suspend fun labelFor(pkg: String): String =
-        appConfigRepo.getConfig(pkg)?.appLabel ?: pkg.substringAfterLast('.')
+        appConfigRepo.getConfig(pkg)?.appLabel ?: pkg.removeSuffix(".android").substringAfterLast('.')
 
     private fun SessionEntity.durationMs(): Long = endTime - startTime
 

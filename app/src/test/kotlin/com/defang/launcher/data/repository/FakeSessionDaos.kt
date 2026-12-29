@@ -44,6 +44,8 @@ class FakeSessionDao : SessionDao {
     override fun observeForApp(pkg: String, limit: Int): Flow<List<SessionEntity>> =
         flowOf(rows.filter { it.packageName == pkg }.sortedByDescending { it.startTime }.take(limit))
 
+    override suspend fun getFirstStartTime(): Long? = rows.minOfOrNull { it.startTime }
+
     override suspend fun getSince(since: Long): List<SessionEntity> =
         rows.filter { it.startTime >= since }.sortedByDescending { it.startTime }
 
