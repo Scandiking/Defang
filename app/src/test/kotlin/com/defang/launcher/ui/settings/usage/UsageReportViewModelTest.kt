@@ -1,6 +1,5 @@
 package com.defang.launcher.ui.settings.usage
 
-import android.content.Context
 import com.defang.launcher.data.local.datastore.PreferencesDataStore
 import com.defang.launcher.data.local.db.entity.SessionEntity
 import com.defang.launcher.data.repository.AppConfigRepository
@@ -22,11 +21,11 @@ import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.test.setMain
 import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
 import org.junit.Before
 import org.junit.Test
 import java.time.LocalDate
 import java.time.ZoneId
-import java.util.Locale
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class UsageReportViewModelTest {
@@ -48,11 +47,7 @@ class UsageReportViewModelTest {
         coEvery { appConfigRepo.getConfig(any()) } returns null
         every { appConfigRepo.observeAll() } returns flowOf(emptyList())
         sessionRepo = SessionRepository(sessionDao, extensionDao, prefs)
-        val context = mockk<Context> {
-            every { resources.configuration.locales[0] } returns Locale.ENGLISH
-        }
         viewModel = UsageReportViewModel(
-            context,
             sessionRepo, appConfigRepo, prefs, SessionCapResolver(appConfigRepo, prefs),
         )
     }
@@ -65,39 +60,57 @@ class UsageReportViewModelTest {
     private fun millisAt(date: LocalDate, hour: Long = 0): Long =
         date.atStartOfDay(zone).plusHours(hour).toInstant().toEpochMilli()
 
-    // ── periodStart off-by-one contract ─────────────────────────────────────
+    private fun session(id: Long, date: LocalDate, minutes: Long, pkg: String = "com.a") = SessionEntity(
+        id = id, packageName = pkg, startTime = millisAt(date), endTime = millisAt(date) + minutes * 60_000,
+    )
+
+    // ── periods ─────────────────────────────────────────────────────────────
 
     @Test
-    fun `periodStart offset 0 for a 7-day range starts 6 days ago`() {
-        val today = LocalDate.now(zone)
-        val expected = millisAt(today.minusDays(6))
+    fun `periods are whole buckets ending today`() {
+        val today = LocalDate.of(2026, 12, 29)
 
-        assertEquals(expected, viewModel.periodStart(ReportRange.LAST_7_DAYS, offsetPeriods = 0, zone = zone))
+        assertEquals(LocalDate.of(2026, 12, 23), viewModel.periodStart(ReportRange.LAST_7_DAYS, 0, today))
+        assertEquals(LocalDate.of(2026, 9, 30), viewModel.periodStart(ReportRange.LAST_3_MONTHS, 0, today))
+        assertEquals(LocalDate.of(2026, 7, 1), viewModel.periodStart(ReportRange.LAST_6_MONTHS, 0, today))
+        assertEquals(LocalDate.of(2026, 1, 1), viewModel.periodStart(ReportRange.LAST_12_MONTHS, 0, today))
     }
 
     @Test
-    fun `periodStart offset 1 for a 7-day range starts 13 days ago`() {
-        val today = LocalDate.now(zone)
-        val expected = millisAt(today.minusDays(13))
+    fun `previous period is the same stretch one period earlier`() {
+        val today = LocalDate.of(2026, 12, 29)
 
-        assertEquals(expected, viewModel.periodStart(ReportRange.LAST_7_DAYS, offsetPeriods = 1, zone = zone))
+        assertEquals(LocalDate.of(2026, 12, 16), viewModel.periodStart(ReportRange.LAST_7_DAYS, 1, today))
+        assertEquals(LocalDate.of(2026, 12, 23), viewModel.prevPeriodEnd(ReportRange.LAST_7_DAYS, today))
+        // Up to and including 29 June, as this December is only counted to the 29th
+        assertEquals(LocalDate.of(2026, 1, 1), viewModel.periodStart(ReportRange.LAST_6_MONTHS, 1, today))
+        assertEquals(LocalDate.of(2026, 6, 30), viewModel.prevPeriodEnd(ReportRange.LAST_6_MONTHS, today))
     }
 
     @Test
-    fun `periodStart offset 1 is exactly one range width before offset 0`() {
-        // Compared as calendar days, not raw millis: a DST transition inside
-        // the window would otherwise make a millis-diff assertion flaky.
+    fun `chart bars add up to the total in every range`() = runTest {
+        val today = LocalDate.of(2026, 12, 29)
+        // One minute on each of the last 400 days
+        repeat(400) { sessionDao.rows += session(it + 1L, today.minusDays(it.toLong()), minutes = 1) }
+
         for (range in ReportRange.entries) {
-            val date0 = java.time.Instant.ofEpochMilli(viewModel.periodStart(range, offsetPeriods = 0, zone = zone))
-                .atZone(zone).toLocalDate()
-            val date1 = java.time.Instant.ofEpochMilli(viewModel.periodStart(range, offsetPeriods = 1, zone = zone))
-                .atZone(zone).toLocalDate()
-            assertEquals(
-                "range=$range should step back by exactly range.days",
-                range.days,
-                java.time.temporal.ChronoUnit.DAYS.between(date1, date0),
-            )
+            val report = viewModel.buildReport(range, today)
+            assertEquals("$range", range.count.toInt(), report.series.size)
+            assertEquals("$range", report.totalMinutes, report.series.sumOf { it.minutes })
+            assertEquals("$range", report.totalOpens, report.series.sumOf { it.opens })
         }
+    }
+
+    @Test
+    fun `no comparison when the log does not cover the previous period`() = runTest {
+        val today = LocalDate.of(2026, 12, 29)
+        sessionDao.rows += session(1, today, minutes = 5)
+        sessionDao.rows += session(2, today.minusDays(9), minutes = 5)
+
+        val report = viewModel.buildReport(ReportRange.LAST_7_DAYS, today)
+
+        assertNull(report.totalMinutesPrevPeriod)
+        assertEquals(today.minusDays(9), report.historyStart)
     }
 
     // ── buildSeries / day bucketing ──────────────────────────────────────────
@@ -156,6 +169,8 @@ class UsageReportViewModelTest {
             id = 3, packageName = "com.a", startTime = millisAt(today.minusDays(10)),
             endTime = millisAt(today.minusDays(10)) + 12 * 60_000,
         )
+        // Older than both periods: not counted, but shows the log covers them.
+        sessionDao.rows += session(4, today.minusDays(20), minutes = 9)
 
         val report = viewModel.buildReport(ReportRange.LAST_7_DAYS)
 

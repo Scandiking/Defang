@@ -1,9 +1,12 @@
 package com.defang.launcher.ui.settings.usage
 
+import android.text.format.DateFormat
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.res.stringResource
 import com.defang.launcher.R
 import java.text.NumberFormat
+import java.time.LocalDate
+import java.time.format.DateTimeFormatter
 import java.util.Locale
 
 /** "2 hours and 5 minutes" / "45 minutes". */
@@ -46,3 +49,33 @@ internal fun niceAxisStep(maxMinutes: Long, steps: Int): Long {
     while (step < needed) step *= 2
     return step
 }
+
+/** [date] with the fields of [skeleton] in the order and style of [locale]. */
+internal fun formatDate(date: LocalDate, skeleton: String, locale: Locale): String =
+    DateTimeFormatter.ofPattern(DateFormat.getBestDateTimePattern(locale, skeleton), locale).format(date)
+
+/** "23 Dec – 29 Dec 2026"; both years only when they differ. */
+internal fun formatDateRange(first: LocalDate, last: LocalDate, locale: Locale): String {
+    val firstSkeleton = if (first.year == last.year) "dMMM" else "dMMMyyyy"
+    return "${formatDate(first, firstSkeleton, locale)} – ${formatDate(last, "dMMMyyyy", locale)}"
+}
+
+/** Short label under a bar: weekday, first day of the week, or month. */
+internal fun axisDateLabel(start: LocalDate, bucket: Bucket, locale: Locale): String =
+    formatDate(
+        start,
+        when (bucket) {
+            Bucket.DAY -> "EEE"
+            Bucket.WEEK -> "Md"
+            Bucket.MONTH -> "MMM"
+        },
+        locale,
+    )
+
+/** Full name of a tapped bar's period, ending at [lastDay] at the latest. */
+internal fun bucketDateLabel(start: LocalDate, bucket: Bucket, lastDay: LocalDate, locale: Locale): String =
+    when (bucket) {
+        Bucket.DAY -> formatDate(start, "EEEEdMMM", locale)
+        Bucket.WEEK -> formatDateRange(start, minOf(start.plusDays(6), lastDay), locale)
+        Bucket.MONTH -> formatDate(start, "MMMMyyyy", locale)
+    }

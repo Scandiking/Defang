@@ -44,6 +44,10 @@ interface SessionDao {
     @Query("SELECT * FROM sessions WHERE startTime >= :since ORDER BY startTime DESC")
     suspend fun getSince(since: Long): List<SessionEntity>
 
+    /** Start of the oldest logged session, or null with an empty log. */
+    @Query("SELECT MIN(startTime) FROM sessions")
+    suspend fun getFirstStartTime(): Long?
+
     @Query("SELECT * FROM sessions ORDER BY startTime DESC")
     suspend fun getAll(): List<SessionEntity>
 

@@ -16,9 +16,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
-import androidx.compose.ui.graphics.Path
-import androidx.compose.ui.graphics.StrokeCap
-import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalDensity
@@ -27,37 +24,31 @@ import androidx.compose.ui.text.drawText
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.unit.dp
 import com.defang.launcher.R
+import java.time.LocalDate
 
 /**
- * Renders [points] as either a line or bar chart. Line mode can additionally
- * show a moving-average-smoothed series instead of the raw one, to make the
- * long-range (3/6/12 month) trend legible over noisy day-to-day data.
+ * One bar per day, week or month. Each bar is a separate total, so bars and
+ * not a line: nothing happens "between" two of them.
  *
  * The Y-axis is labelled on the grid lines with a rounded step (see
- * [niceAxisStep]). Tapping a bar or point shows its exact value below.
+ * [niceAxisStep]). Tapping a bar shows its period and exact value below.
  */
 @Composable
 fun UsageChart(
     points: List<UsageReportViewModel.UsagePoint>,
-    chartType: ChartType,
-    smoothingEnabled: Boolean,
+    bucket: Bucket,
+    lastDay: LocalDate,
     modifier: Modifier = Modifier,
 ) {
     if (points.isEmpty()) return
 
-    val rawValues = points.map { it.minutes }
-    val values = if (chartType == ChartType.LINE && smoothingEnabled) {
-        movingAverage(rawValues)
-    } else {
-        rawValues
-    }
+    val values = points.map { it.minutes }
     val step = niceAxisStep(values.maxOf { it }.coerceAtLeast(1), GRID_LINES)
     val axisMax = (step * GRID_LINES).toFloat()
 
-    val lineColor = MaterialTheme.colorScheme.primary
-    val dimColor = lineColor.copy(alpha = 0.4f)
+    val barColor = MaterialTheme.colorScheme.primary
+    val dimColor = barColor.copy(alpha = 0.4f)
     val gridColor = MaterialTheme.colorScheme.onBackground.copy(alpha = 0.08f)
-    val guideColor = MaterialTheme.colorScheme.onBackground.copy(alpha = 0.25f)
     val labelColor = MaterialTheme.colorScheme.onSurfaceVariant
 
     // Y-axis tick labels, measured up front so the gutter fits the widest one.
@@ -75,11 +66,14 @@ fun UsageChart(
 
     // X labels, thinned so dense ranges stay legible; the most recent is always shown.
     val n = values.size
+    val xTexts = remember(points, bucket, locale) {
+        points.map { axisDateLabel(it.bucketStart, bucket, locale) }
+    }
     val every = (n + MAX_X_LABELS - 1) / MAX_X_LABELS
     val xLabelStyle = MaterialTheme.typography.labelSmall.copy(color = MaterialTheme.colorScheme.onSurface)
-    val xLayouts = remember(points, xLabelStyle) {
-        points.mapIndexed { i, p ->
-            if ((n - 1 - i) % every == 0) textMeasurer.measure(p.label, xLabelStyle) else null
+    val xLayouts = remember(xTexts, xLabelStyle) {
+        xTexts.mapIndexed { i, text ->
+            if ((n - 1 - i) % every == 0) textMeasurer.measure(text, xLabelStyle) else null
         }
     }
     val xLabelAreaPx = (xLayouts.firstNotNullOfOrNull { it }?.size?.height ?: 0) +
@@ -129,45 +123,25 @@ fun UsageChart(
                 drawText(label, topLeft = Offset(x, size.height - label.size.height))
             }
 
-            selected?.let { i ->
-                drawLine(guideColor, Offset(xAt(i), top), Offset(xAt(i), bottom), strokeWidth = 2f)
-            }
-
-            when (chartType) {
-                ChartType.BAR -> {
-                    val barWidth = cellW * 0.6f
-                    values.forEachIndexed { i, v ->
-                        val y = yAt(v)
-                        drawRect(
-                            color = if (selected == null || selected == i) lineColor else dimColor,
-                            topLeft = Offset(xAt(i) - barWidth / 2, y),
-                            size = Size(barWidth, bottom - y),
-                        )
-                    }
-                }
-
-                ChartType.LINE -> {
-                    val path = Path()
-                    values.forEachIndexed { i, v ->
-                        if (i == 0) path.moveTo(xAt(i), yAt(v)) else path.lineTo(xAt(i), yAt(v))
-                    }
-                    drawPath(
-                        path = path,
-                        color = lineColor,
-                        style = Stroke(width = 4f, cap = StrokeCap.Round),
-                    )
-                    values.forEachIndexed { i, v ->
-                        val radius = if (selected == i) 9f else 4f
-                        drawCircle(color = lineColor, radius = radius, center = Offset(xAt(i), yAt(v)))
-                    }
-                }
+            val barWidth = cellW * 0.6f
+            values.forEachIndexed { i, v ->
+                val y = yAt(v)
+                drawRect(
+                    color = if (selected == null || selected == i) barColor else dimColor,
+                    topLeft = Offset(xAt(i) - barWidth / 2, y),
+                    size = Size(barWidth, bottom - y),
+                )
             }
         }
 
         val sel = selected
         Text(
             text = if (sel != null) {
-                stringResource(R.string.usage_chart_value, points[sel].label, formatMinutes(rawValues[sel]))
+                stringResource(
+                    R.string.usage_chart_value,
+                    bucketDateLabel(points[sel].bucketStart, bucket, lastDay, locale),
+                    formatMinutes(values[sel]),
+                )
             } else {
                 stringResource(R.string.usage_chart_hint)
             },
@@ -179,15 +153,7 @@ fun UsageChart(
 }
 
 private const val GRID_LINES = 4
-private const val SMOOTHING_WINDOW = 3
 private const val MAX_X_LABELS = 7
 private val LABEL_GAP = 6.dp
 private val X_LABEL_GAP = 8.dp
 private val PLOT_HEIGHT = 160.dp
-
-internal fun movingAverage(values: List<Long>, window: Int = SMOOTHING_WINDOW): List<Long> =
-    values.indices.map { i ->
-        val lo = (i - window / 2).coerceAtLeast(0)
-        val hi = (i + window / 2).coerceAtMost(values.lastIndex)
-        values.subList(lo, hi + 1).average().toLong()
-    }
