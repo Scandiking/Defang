@@ -84,6 +84,11 @@ class UsageWidgetProvider : AppWidgetProvider() {
             }
 
         val views = RemoteViews(context.packageName, R.layout.widget_usage)
+        // The home screen app resolves @string in the layout itself, in the
+        // phone's language, so all text is set from here instead
+        val localized = context.withAppLanguage()
+        views.setTextViewText(R.id.widget_title, localized.getString(R.string.widget_usage_label))
+        views.setTextViewText(R.id.widget_empty, localized.getString(R.string.widget_no_sessions))
         val anyUsage = rows.any { it.minutes > 0 }
         views.setViewVisibility(R.id.widget_empty, if (anyUsage) View.GONE else View.VISIBLE)
 
@@ -97,7 +102,7 @@ class UsageWidgetProvider : AppWidgetProvider() {
             views.setTextViewText(ids.label, row.label)
             views.setTextViewText(
                 ids.value,
-                context.withAppLanguage().getString(R.string.widget_usage_value, row.minutes, row.limitMinutes),
+                localized.getString(R.string.widget_usage_value, row.minutes, row.limitMinutes),
             )
             views.setProgressBar(
                 ids.bar,
