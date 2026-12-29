@@ -157,6 +157,8 @@
     <string name="app_menu_uninstall">Avinstaller</string>
     <string name="app_menu_app_setup">Skjul eller overvåk…</string>
     <string name="rename_dialog_title">Gi appen nytt navn</string>
+    <!-- Shown as the source of an app when no app store installed it -->
+    <string name="install_source_unknown">Forhåndsinstallert eller installert utenom butikk</string>
     <string name="rename_dialog_save">Lagre</string>
     <string name="rename_dialog_cancel">Avbryt</string>
     <string name="duplicate_name_title">To apper, ett navn</string>
