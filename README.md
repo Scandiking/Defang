@@ -20,8 +20,7 @@ Social media apps are engineered to pull you in without asking. Defang puts a sp
 
 <div align="center">
 
-
-
+[<img src="F-Droid_Download.png" height="60" alt="Get it on F-Droid">](https://f-droid.org/packages/com.defang.launcher/)
 
 </div>
 
